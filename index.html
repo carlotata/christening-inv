@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christening of Sofia Isabelle Reyes</title>
+  <meta name="description" content="You are warmly invited to celebrate the Christening of Sofia Isabelle Reyes on February 14, 2027." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Great+Vibes&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Expired Invitation Overlay (shown only when ?invite= token is past its expiry date) -->
+  <div id="expired-overlay" class="expired-overlay" role="dialog" aria-modal="true" aria-label="Invitation expired" hidden>
+    <div class="expired-card">
+      <svg class="expired-cross" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
+      <h2>This Invitation Link Has Expired</h2>
+      <p id="expired-message">
+        The RSVP window for this personal invitation has passed. Please reach out to the parents directly if you'd still like to connect.
+      </p>
+      <div class="expired-actions">
+        <a id="expired-messenger-link" href="https://www.facebook.com/tooth.less.380743" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Message on Facebook
+        </a>
+        <a id="expired-email-link" href="mailto:carlotaviso040@gmail.com" class="btn btn-outline">
+          Send an Email
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-screen Sealed Envelope Intro -->
+  <div id="envelope-overlay" class="envelope-overlay" role="dialog" aria-modal="true" aria-label="Christening invitation envelope">
+    <div class="envelope-backdrop"></div>
+    <div class="envelope-stage">
+      <p class="envelope-kicker" id="env-kicker">A Blessed Invitation</p>
+      <p class="envelope-guest" id="env-guest-greeting" hidden></p>
+
+      <button
+        type="button"
+        id="envelope-trigger"
+        class="envelope"
+        aria-label="Tap to open Sofia Isabelle's christening invitation"
+      >
+        <span class="envelope-back"></span>
+        <span class="envelope-liner">
+          <svg class="liner-pattern" viewBox="0 0 200 120" aria-hidden="true">
+            <path d="M20 100 Q60 60 100 85 Q140 60 180 100" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.35" />
+            <circle cx="100" cy="46" r="2.2" fill="currentColor" opacity="0.4" />
+          </svg>
+        </span>
+
+        <span class="envelope-card">
+          <span class="envelope-card-border">
+            <span class="envelope-card-label">Christening of</span>
+            <span class="envelope-card-name" id="env-baby-name">Sofia Isabelle</span>
+            <span class="envelope-card-date" id="env-event-date">February 14, 2027</span>
+          </span>
+        </span>
+
+        <span class="envelope-pocket"></span>
+        <span class="envelope-flap"></span>
+
+        <span class="wax-seal" aria-hidden="true">
+          <span class="wax-seal-ring">
+            <svg class="wax-seal-icon" viewBox="0 0 48 48" fill="none">
+              <path d="M24 10V38M15 20H33" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 2.5" opacity="0.65" />
+            </svg>
+          </span>
+        </span>
+      </button>
+
+      <p class="envelope-hint">Tap the wax seal to open</p>
+      <button type="button" id="skip-envelope-btn" class="envelope-skip">Open directly</button>
+    </div>
+  </div>
+
+  <!-- Floating Music Toggle -->
+  <button
+    type="button"
+    id="music-toggle"
+    class="music-toggle"
+    aria-label="Toggle background music"
+    aria-pressed="false"
+    title="Background music"
+  >
+    <svg class="music-icon music-icon-play" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.6" />
+      <circle cx="16.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.6" />
+    </svg>
+    <span class="music-bars" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+    <span class="music-label" id="music-status-label">Music Off</span>
+  </button>
+
+  <audio id="bg-music" loop preload="none">
+    <source src="assets/music.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- Main Invitation Page -->
+  <main id="invitation-content" class="invitation-main">
+    <!-- Subtle Floating Particles Layer -->
+    <div id="petal-field" class="petal-field" aria-hidden="true"></div>
+
+    <!-- Hero Section -->
+    <header class="hero-section" id="hero">
+      <div class="container hero-inner">
+        <div class="botanical-crest" aria-hidden="true">
+          <svg class="crest-svg" viewBox="0 0 220 72" fill="none">
+            <!-- Center Cross (draws first) -->
+            <path class="crest-cross" d="M110 12 V32" stroke="#C5A059" stroke-width="1.35" stroke-linecap="round" />
+            <path class="crest-cross" d="M103 20 H117" stroke="#C5A059" stroke-width="1.35" stroke-linecap="round" />
+            <!-- Left olive branch -->
+            <path d="M92 40 C72 40, 52 34, 24 26" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M74 38 C68 29, 60 27, 56 32 C62 36, 68 38, 74 38Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M56 33 C51 24, 42 22, 38 27 C44 31, 50 33, 56 33Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M64 38 C60 47, 52 49, 47 44 C53 40, 58 38, 64 38Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M44 31 C40 40, 32 42, 27 37 C33 33, 38 31, 44 31Z" stroke="currentColor" stroke-width="1.1" />
+            <!-- Center Dove -->
+            <g class="crest-dove">
+              <path d="M100 50 C104 42, 114 40, 122 44 C118 49, 113 54, 105 55 C102 55, 99 53, 100 50Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+              <path d="M106 44 C103 37, 96 35, 93 38 C97 41, 101 44, 106 44Z" stroke="currentColor" stroke-width="1.1" />
+            </g>
+            <!-- Right olive branch -->
+            <path d="M128 40 C148 40, 168 34, 196 26" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M146 38 C152 29, 160 27, 164 32 C158 36, 152 38, 146 38Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M164 33 C169 24, 178 22, 182 27 C176 31, 170 33, 164 33Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M156 38 C160 47, 168 49, 173 44 C167 40, 162 38, 156 38Z" stroke="currentColor" stroke-width="1.1" />
+            <path d="M176 31 C180 40, 188 42, 193 37 C187 33, 182 31, 176 31Z" stroke="currentColor" stroke-width="1.1" />
+          </svg>
+        </div>
+
+        <p class="hero-invite-line">You are invited to the Christening of</p>
+        <h1 class="hero-baby-name" id="hero-baby-name">Sofia Isabelle Reyes</h1>
+        <p class="hero-date-line" id="hero-date-line">Sunday, February 14, 2027 · 10:00 AM</p>
+        <p class="hero-venue-line" id="hero-venue-line">St. Therese Parish &amp; The Garden Pavilion</p>
+
+        <div class="hero-actions">
+          <a href="#rsvp" class="btn btn-primary">Confirm Attendance</a>
+          <a href="#details" class="btn btn-outline">Event Details</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Countdown Section -->
+    <section class="section countdown-section" id="countdown" aria-labelledby="countdown-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="countdown-heading">Counting the Days</h2>
+          <p class="section-subtitle">Until Sofia's sacred dedication and celebration</p>
+        </div>
+
+        <div class="countdown-grid reveal" role="timer" aria-live="off">
+          <div class="countdown-unit">
+            <span class="countdown-value" id="cd-days"><span class="cd-digit">00</span></span>
+            <span class="countdown-label">Days</span>
+          </div>
+          <div class="countdown-unit">
+            <span class="countdown-value" id="cd-hours"><span class="cd-digit">00</span></span>
+            <span class="countdown-label">Hours</span>
+          </div>
+          <div class="countdown-unit">
+            <span class="countdown-value" id="cd-minutes"><span class="cd-digit">00</span></span>
+            <span class="countdown-label">Minutes</span>
+          </div>
+          <div class="countdown-unit">
+            <span class="countdown-value" id="cd-seconds"><span class="cd-digit">00</span></span>
+            <span class="countdown-label">Seconds</span>
+          </div>
+        </div>
+        <p class="countdown-note reveal" id="countdown-status"></p>
+      </div>
+    </section>
+
+    <!-- Parents' Welcome & Bible Verse -->
+    <section class="section welcome-section" id="welcome" aria-labelledby="welcome-heading">
+      <div class="container container-narrow">
+        <div class="welcome-card reveal">
+          <div class="inline-emblem baptismal-candle" aria-hidden="true">
+            <svg class="candle-svg" viewBox="0 0 64 76" fill="none">
+              <defs>
+                <radialGradient id="candle-glow-grad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#E7C678" stop-opacity="0.65" />
+                  <stop offset="60%" stop-color="#C5A059" stop-opacity="0.2" />
+                  <stop offset="100%" stop-color="#C5A059" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle class="candle-glow" cx="32" cy="22" r="20" fill="url(#candle-glow-grad)" />
+              <g class="candle-flame-wrap">
+                <path
+                  class="candle-flame"
+                  d="M32 10 C35.8 16.2, 37.5 21, 35.8 25 C34.6 27.4, 33.4 28, 32 28 C30.6 28, 29.4 27.4, 28.2 25 C26.5 21, 28.2 16.2, 32 10Z"
+                  fill="#DFB15B"
+                />
+                <path
+                  class="candle-flame-core"
+                  d="M32 16.5 C33.9 20, 34.6 22.8, 33.8 25 C33.3 26.2, 32.7 26.6, 32 26.6 C31.3 26.6, 30.7 26.2, 30.2 25 C29.4 22.8, 30.1 20, 32 16.5Z"
+                  fill="#FFF7DE"
+                />
+              </g>
+              <path d="M32 28 V33" stroke="#5E5951" stroke-width="1.2" stroke-linecap="round" />
+              <rect x="25" y="33" width="14" height="34" rx="2.5" fill="#FBF7F0" stroke="#C5A059" stroke-width="1.2" />
+              <path d="M25 41 H39" stroke="#C5A059" stroke-width="0.9" opacity="0.7" />
+              <path d="M32 45 V55 M28.5 49 H35.5" stroke="#C5A059" stroke-width="1" stroke-linecap="round" />
+              <path d="M20 67 H44" stroke="#C5A059" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h2 id="welcome-heading">A Note from Her Parents</h2>
+          <p class="welcome-message" id="welcome-message">
+            With grateful hearts, we joyfully invite you to witness and bless the baptism of our precious daughter,
+            Sofia Isabelle. Your love, prayers, and presence as we dedicate her life to faith, grace, and kindness
+            mean the world to our family.
+          </p>
+          <p class="parents-signature" id="parents-signature">With love, Marco &amp; Elena Reyes</p>
+
+          <blockquote class="scripture-box">
+            <p class="scripture-text" id="scripture-text">
+              "The Lord bless you and keep you; the Lord make his face shine upon you and be gracious to you."
+            </p>
+            <cite class="scripture-ref" id="scripture-ref">Numbers 6:24–25</cite>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- Event Details (Ceremony & Reception) -->
+    <section class="section details-section" id="details" aria-labelledby="details-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="details-heading">When &amp; Where</h2>
+          <p class="section-subtitle">Join us for the sacred rite and luncheon celebration</p>
+        </div>
+
+        <div class="events-grid" id="events-grid">
+          <!-- Populated dynamically from CONFIG in script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Godparents / Ninongs & Ninangs -->
+    <section class="section godparents-section" id="godparents" aria-labelledby="godparents-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="godparents-heading">Ninongs &amp; Ninangs</h2>
+          <p class="section-subtitle">Guiding lights and lifelong guardians of faith for Sofia Isabelle</p>
+        </div>
+
+        <div class="godparents-columns">
+          <div class="godparents-group reveal">
+            <h3 class="godparents-group-title">
+              <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
+                <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
+              </svg>
+              Ninongs (Godfathers)
+            </h3>
+            <ul class="godparents-list" id="ninongs-list"></ul>
+          </div>
+
+          <div class="godparents-group reveal">
+            <h3 class="godparents-group-title">
+              <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
+                <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
+              </svg>
+              Ninangs (Godmothers)
+            </h3>
+            <ul class="godparents-list" id="ninangs-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keepsake Gallery with Lightbox -->
+    <section class="section gallery-section" id="gallery" aria-labelledby="gallery-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="gallery-heading">Precious Moments</h2>
+          <p class="section-subtitle">Little milestones on Sofia's first chapter</p>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid">
+          <!-- Populated dynamically with gradient + SVG keepsake placeholders -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Dress Code & Gift Notes -->
+    <section class="section guide-section" id="attire-gifts" aria-labelledby="guide-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="guide-heading">Attire &amp; Gift Notes</h2>
+          <p class="section-subtitle">A gentle guide for celebrating comfortably together</p>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-panel reveal">
+            <h3>Dress Code</h3>
+            <p class="guide-lead" id="dress-code-title">Garden Semi-Formal / Sunday Best</p>
+            <p class="guide-body" id="dress-code-desc">
+              We kindly encourage guests to dress in soft pastel hues, light linens, or breathable Sunday attire
+              suited for a morning church service and garden luncheon.
+            </p>
+            <div class="swatch-row" id="swatch-row" aria-label="Recommended color palette">
+              <!-- Swatches rendered from CONFIG -->
+            </div>
+          </article>
+
+          <article class="guide-panel reveal">
+            <h3>A Note on Gifts</h3>
+            <p class="guide-lead" id="gift-title">Your Presence is Our Greatest Blessing</p>
+            <p class="guide-body" id="gift-desc">
+              Having you gather to pray over Sofia Isabelle is the dearest gift we could ask for. Should you wish to
+              honor her with a token, keepsake children's books, heirloom mementos, or a contribution toward her
+              future education fund are warmly appreciated.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- RSVP Form -->
+    <section class="section rsvp-section" id="rsvp" aria-labelledby="rsvp-heading">
+      <div class="container container-narrow">
+        <div class="section-header reveal">
+          <h2 id="rsvp-heading">RSVP</h2>
+          <p class="section-subtitle" id="rsvp-deadline-text">Kindly respond on or before January 31, 2027</p>
+        </div>
+
+        <div class="rsvp-shell reveal">
+          <form id="rsvp-form" class="rsvp-form" novalidate>
+            <div class="form-field">
+              <label for="rsvp-name">Full Name</label>
+              <input
+                type="text"
+                id="rsvp-name"
+                name="name"
+                placeholder="e.g., Clara Mendoza"
+                required
+                autocomplete="name"
+              />
+              <span class="field-error" id="rsvp-name-error" aria-live="polite"></span>
+            </div>
+
+            <fieldset class="form-field attendance-fieldset">
+              <legend>Will you be attending?</legend>
+              <div class="radio-group">
+                <label class="radio-card">
+                  <input type="radio" name="attending" value="yes" checked />
+                  <span>Joyfully Accepts</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="attending" value="no" />
+                  <span>Regretfully Declines</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="form-field">
+              <label for="rsvp-message">Blessing or Message for Sofia</label>
+              <textarea
+                id="rsvp-message"
+                name="message"
+                rows="3"
+                placeholder="Share a short prayer, wish, or dietary note..."
+              ></textarea>
+            </div>
+
+            <div class="form-actions">
+              <div class="rsvp-send-buttons">
+                <button type="button" id="rsvp-gmail-btn" class="btn btn-primary">
+                  Confirm RSVP (Auto-Email)
+                </button>
+                <button type="button" id="rsvp-messenger-btn" class="btn btn-outline">
+                  Send via Facebook
+                </button>
+              </div>
+              <p class="rsvp-helper-note">
+                Confirm RSVP sends your response directly to the parents' Gmail (up to 3 tries per device).
+              </p>
+            </div>
+          </form>
+
+          <div id="rsvp-thankyou" class="rsvp-thankyou" hidden>
+            <div class="thankyou-badge" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="1.3" />
+                <path d="M11 18.5 L15.8 23 L25 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3 id="thankyou-heading">Thank You for Responding!</h3>
+            <p id="thankyou-summary"></p>
+            <p id="copy-toast" class="copy-toast" hidden></p>
+            <div class="thankyou-actions">
+              <div class="rsvp-send-buttons">
+                <a id="thankyou-messenger" class="btn btn-outline btn-sm" href="https://www.facebook.com/tooth.less.380743" target="_blank" rel="noopener noreferrer">
+                  Message on Facebook
+                </a>
+              </div>
+              <button type="button" id="rsvp-another-btn" class="mailto-link link-btn" hidden>Update Response</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guestbook Wishes -->
+    <section class="section wishes-section" id="wishes" aria-labelledby="wishes-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="wishes-heading">Guestbook Wishes</h2>
+          <p class="section-subtitle">Warm prayers and love saved for Sofia to read someday</p>
+        </div>
+
+        <div class="wishes-grid" id="wishes-list" aria-live="polite">
+          <!-- Populated from localStorage -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <svg class="footer-cross" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
+        <p class="footer-hashtag" id="footer-hashtag">#SofiasBlessedDay</p>
+        <p class="footer-note" id="footer-note">With gratitude, Marco, Elena &amp; Baby Sofia Isabelle</p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Keepsake photo viewer" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close lightbox">&times;</button>
+      <div class="lightbox-media" id="lightbox-media"></div>
+      <div class="lightbox-caption">
+        <h3 id="lightbox-title"></h3>
+        <p id="lightbox-desc"></p>
+      </div>
+      <div class="lightbox-nav">
+        <button type="button" id="lightbox-prev" class="btn btn-outline btn-sm">Previous</button>
+        <button type="button" id="lightbox-next" class="btn btn-outline btn-sm">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
