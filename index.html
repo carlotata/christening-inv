@@ -423,8 +423,20 @@
           <p class="section-subtitle">Warm prayers and love saved for Sofia to read someday</p>
         </div>
 
+        <div class="wishes-controls reveal" role="tablist" aria-label="Filter guestbook wishes">
+          <button type="button" class="wish-filter is-active" data-wish-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="wish-filter" data-wish-filter="yes" aria-pressed="false">Attending</button>
+          <button type="button" class="wish-filter" data-wish-filter="no" aria-pressed="false">Sending Love</button>
+        </div>
+
         <div class="wishes-grid" id="wishes-list" aria-live="polite">
           <!-- Populated from localStorage -->
+        </div>
+
+        <div class="wishes-more-wrap">
+          <button type="button" id="wishes-load-more" class="btn btn-outline btn-sm" hidden>
+            Load More Wishes
+          </button>
         </div>
       </div>
     </section>

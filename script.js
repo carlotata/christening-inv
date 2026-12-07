@@ -33,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderGallery();
   renderDressSwatches();
   initRSVPForm();
+  initWishControls();
   renderWishes();
   initScrollReveal();
   initInfiniteAnimObserver();
@@ -1077,14 +1078,51 @@ function saveToStorageList(key, item) {
   }
 }
 
+let activeWishFilter = "all";
+let visibleWishLimit = 6;
+
+function initWishControls() {
+  const filterBtns = document.querySelectorAll(".wish-filter");
+  const loadMoreBtn = document.getElementById("wishes-load-more");
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeWishFilter = btn.dataset.wishFilter || "all";
+      visibleWishLimit = 6;
+      filterBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      renderWishes();
+    });
+  });
+
+  loadMoreBtn?.addEventListener("click", () => {
+    visibleWishLimit += 6;
+    renderWishes();
+  });
+}
+
 function renderWishes() {
   const listEl = document.getElementById("wishes-list");
+  const loadMoreBtn = document.getElementById("wishes-load-more");
   if (!listEl) return;
 
-  const wishes = getStoredWishes();
-  listEl.innerHTML = wishes
-    .map(
-      (wish, i) => `
+  const allWishes = getStoredWishes();
+  const filtered =
+    activeWishFilter === "all"
+      ? allWishes
+      : allWishes.filter((w) => (w.attending === "no" ? "no" : "yes") === activeWishFilter);
+
+  const visible = filtered.slice(0, visibleWishLimit);
+
+  if (!visible.length) {
+    listEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--text-secondary);">No wishes in this category yet.</p>`;
+  } else {
+    listEl.innerHTML = visible
+      .map(
+        (wish, i) => `
       <article class="wish-card reveal" data-stagger style="--i:${i}">
         <p class="wish-quote">“${escapeHtml(wish.message)}”</p>
         <div class="wish-author">
@@ -1093,8 +1131,17 @@ function renderWishes() {
         </div>
       </article>
     `
-    )
-    .join("");
+      )
+      .join("");
+  }
+
+  if (loadMoreBtn) {
+    const remaining = filtered.length - visible.length;
+    loadMoreBtn.hidden = remaining <= 0;
+    if (remaining > 0) {
+      loadMoreBtn.textContent = `Load More Wishes (${remaining} more)`;
+    }
+  }
 
   observeReveals(listEl);
 }

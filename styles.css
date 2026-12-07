@@ -1795,6 +1795,43 @@ body.js-anim.blessing-instant .hero-actions {
   z-index: 2;
 }
 
+.wishes-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.wish-filter {
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.wish-filter.is-active {
+  background: var(--sage-deep);
+  border-color: var(--sage-deep);
+  color: #FFFFFF;
+}
+
+.wishes-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.wishes-more-wrap button[hidden] {
+  display: none;
+}
+
 .wishes-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1802,7 +1839,44 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 @media (min-width: 720px) {
-  .wishes-grid {
+  .wishes-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.wish-filter {
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.wish-filter.is-active {
+  background: var(--sage-deep);
+  border-color: var(--sage-deep);
+  color: #FFFFFF;
+}
+
+.wishes-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.wishes-more-wrap button[hidden] {
+  display: none;
+}
+
+.wishes-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
