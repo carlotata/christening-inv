@@ -8,6 +8,7 @@ const CONFIG = window.CONFIG;
 const STORAGE_KEYS = {
   rsvps: "christening_rsvps_v1",
   wishes: "christening_wishes_v1",
+  myWish: "christening_my_wish_v1",
   submittedLock: "christening_rsvp_submitted_v1",
 };
 
@@ -905,11 +906,14 @@ function initRSVPForm() {
     }
 
     if (message) {
-      const wishes = getStoredWishes().filter(
-        (w) => (w.name || "").trim().toLowerCase() !== name.toLowerCase()
-      );
-      wishes.unshift({ name, attending, message });
-      localStorage.setItem(STORAGE_KEYS.wishes, JSON.stringify(wishes));
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.myWish,
+          JSON.stringify({ name, attending, message })
+        );
+      } catch {
+        // Ignore storage errors
+      }
       renderWishes();
     }
 
@@ -1047,24 +1051,19 @@ function buildMailtoUrl(name, attending, guests, message) {
 }
 
 function getStoredWishes() {
+  const list = [...CONFIG.initialWishes];
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.wishes);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.wishes, JSON.stringify(CONFIG.initialWishes));
-      return [...CONFIG.initialWishes];
+    const raw = localStorage.getItem(STORAGE_KEYS.myWish);
+    if (raw) {
+      const mine = JSON.parse(raw);
+      if (mine && mine.name && mine.message) {
+        return [mine, ...list];
+      }
     }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [...CONFIG.initialWishes];
-    const seen = new Set();
-    return parsed.filter((w) => {
-      const key = (w?.name || "").trim().toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
   } catch {
-    return [...CONFIG.initialWishes];
+    // Ignore storage errors
   }
+  return list;
 }
 
 function saveToStorageList(key, item) {
