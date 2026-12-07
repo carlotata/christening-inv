@@ -1,9 +1,11 @@
 // Vercel Serverless Function — POST /api/rsvp
-// Zero dependencies (uses native fetch to Resend REST API).
+// Sends custom pastel HTML RSVP emails via Gmail + App Password (Nodemailer).
 // Set these Environment Variables in Vercel:
-//   RESEND_API_KEY  = re_...
-//   CLIENT_EMAIL    = carlotaviso040@gmail.com (or client's Gmail)
-//   RESEND_FROM     = "Christening RSVP <rsvp@yourdomain.com>" (optional; defaults to onboarding@resend.dev)
+//   GMAIL_USER          = avisojohn040@gmail.com
+//   GMAIL_APP_PASSWORD  = 16-character Google App Password (no spaces needed)
+//   CLIENT_EMAIL        = carlotaviso040@gmail.com (or any client's Gmail)
+
+const nodemailer = require("nodemailer");
 
 function escapeHtml(str = "") {
   return String(str)
@@ -78,12 +80,12 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const toEmail = process.env.CLIENT_EMAIL;
-  const fromEmail = process.env.RESEND_FROM || "Christening RSVP <onboarding@resend.dev>";
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailPass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  const toEmail = process.env.CLIENT_EMAIL || gmailUser;
 
-  if (!apiKey || !toEmail) {
-    return res.status(500).json({ error: "Server email configuration is missing." });
+  if (!gmailUser || !gmailPass || !toEmail) {
+    return res.status(500).json({ error: "Gmail environment variables are missing." });
   }
 
   const { babyName, name, attending, guests, message } = req.body || {};
@@ -96,33 +98,29 @@ module.exports = async function handler(req, res) {
   const subject = `Christening RSVP (${statusLabel}) — ${cleanName}`;
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: gmailUser,
+        pass: gmailPass,
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [toEmail],
-        subject,
-        html: buildEmailHtml({
-          babyName,
-          name: cleanName,
-          attending: attending === "no" ? "no" : "yes",
-          guests: guests || "1",
-          message: typeof message === "string" ? message.trim() : "",
-        }),
+    });
+
+    const info = await transporter.sendMail({
+      from: `"Christening RSVP" <${gmailUser}>`,
+      to: toEmail,
+      subject,
+      html: buildEmailHtml({
+        babyName,
+        name: cleanName,
+        attending: attending === "no" ? "no" : "yes",
+        guests: guests || "1",
+        message: typeof message === "string" ? message.trim() : "",
       }),
     });
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return res.status(response.status).json({ error: data.message || "Failed to send email." });
-    }
-
-    return res.status(200).json({ success: true, id: data.id });
-  } catch {
-    return res.status(500).json({ error: "Unexpected error sending email." });
+    return res.status(200).json({ success: true, id: info.messageId });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Failed to send email." });
   }
-}
+};
