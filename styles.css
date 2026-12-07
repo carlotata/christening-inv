@@ -1907,6 +1907,28 @@ body.js-anim.blessing-instant .hero-actions {
   color: var(--text-secondary);
 }
 
+.wish-meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wish-remove-btn {
+  background: none;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.wish-remove-btn:hover {
+  color: #9C3A3A;
+}
+
 .wish-tag {
   padding: 0.18rem 0.65rem;
   border-radius: var(--radius-pill);

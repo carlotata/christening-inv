@@ -1057,7 +1057,7 @@ function getStoredWishes() {
     if (raw) {
       const mine = JSON.parse(raw);
       if (mine && mine.name && mine.message) {
-        return [mine, ...list];
+        return [{ ...mine, isOwn: true }, ...list];
       }
     }
   } catch {
@@ -1126,12 +1126,24 @@ function renderWishes() {
         <p class="wish-quote">“${escapeHtml(wish.message)}”</p>
         <div class="wish-author">
           <strong>${escapeHtml(wish.name)}</strong>
-          <span class="wish-tag">${wish.attending === "no" ? "Sending Love" : "Attending"}</span>
+          <div class="wish-meta-actions">
+            <span class="wish-tag">${wish.attending === "no" ? "Sending Love" : "Attending"}</span>
+            ${wish.isOwn ? `<button type="button" class="wish-remove-btn" aria-label="Remove your wish">Remove</button>` : ""}
+          </div>
         </div>
       </article>
     `
       )
       .join("");
+
+    listEl.querySelector(".wish-remove-btn")?.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.myWish);
+      } catch {
+        // Ignore storage errors
+      }
+      renderWishes();
+    });
   }
 
   if (loadMoreBtn) {
