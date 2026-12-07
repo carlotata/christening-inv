@@ -861,9 +861,12 @@ function initRSVPForm() {
     const currentState = getLockState();
     if (MAX_SUBMISSIONS > 0 && currentState.count >= MAX_SUBMISSIONS) return;
 
-    const name = nameInput.value.trim();
-    if (!name) {
-      if (nameError) nameError.textContent = "Please enter your name before submitting.";
+    const name = nameInput.value.trim().replace(/\s+/g, " ");
+    const nameParts = name.split(" ").filter((p) => p.length >= 2);
+    if (!name || nameParts.length < 2) {
+      if (nameError) {
+        nameError.textContent = "Please enter both your first and last name (e.g., Clara Mendoza).";
+      }
       nameInput.focus();
       return;
     }
@@ -901,7 +904,9 @@ function initRSVPForm() {
     }
 
     if (message) {
-      const wishes = getStoredWishes();
+      const wishes = getStoredWishes().filter(
+        (w) => (w.name || "").trim().toLowerCase() !== name.toLowerCase()
+      );
       wishes.unshift({ name, attending, message });
       localStorage.setItem(STORAGE_KEYS.wishes, JSON.stringify(wishes));
       renderWishes();
@@ -1048,7 +1053,14 @@ function getStoredWishes() {
       return [...CONFIG.initialWishes];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...CONFIG.initialWishes];
+    if (!Array.isArray(parsed)) return [...CONFIG.initialWishes];
+    const seen = new Set();
+    return parsed.filter((w) => {
+      const key = (w?.name || "").trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   } catch {
     return [...CONFIG.initialWishes];
   }
