@@ -216,8 +216,6 @@ function spawnWaterRipples(overlay, sealEl) {
   }
 }
 
-let lenisInstance = null;
-
 function initEnvelopeIntro() {
   const overlay = document.getElementById("envelope-overlay");
   const trigger = document.getElementById("envelope-trigger");
@@ -238,7 +236,6 @@ function initEnvelopeIntro() {
       document.body.classList.remove("envelope-locked");
       document.body.classList.add("blessing-instant", "blessing-start");
       revealHeroCrestImmediately();
-      lenisInstance?.start();
       return;
     }
 
@@ -248,7 +245,6 @@ function initEnvelopeIntro() {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
       document.body.classList.add("blessing-start");
-      lenisInstance?.start();
     }, 950);
   };
 
@@ -1222,73 +1218,30 @@ function initInfiniteAnimObserver() {
 }
 
 /* ==========================================================================
-   GSAP ScrollTrigger Parallax & Lenis Smooth Scroll
+   GSAP ScrollTrigger Parallax (Native Scrolling)
    ========================================================================== */
 function initSmoothScrollAndGSAP() {
   if (prefersReducedMotion()) return;
 
   const hasGsap = typeof window.gsap !== "undefined";
   const hasScrollTrigger = hasGsap && typeof window.ScrollTrigger !== "undefined";
-  const hasLenis = typeof window.Lenis !== "undefined";
+  if (!hasScrollTrigger) return;
 
-  if (hasScrollTrigger) {
-    window.gsap.registerPlugin(window.ScrollTrigger);
-  }
+  window.gsap.registerPlugin(window.ScrollTrigger);
 
-  if (hasLenis) {
-    lenisInstance = new window.Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
+  const heroCrest = document.querySelector(".botanical-crest");
+  const heroSection = document.getElementById("hero");
+  if (heroCrest && heroSection) {
+    window.gsap.to(heroCrest, {
+      y: -26,
+      ease: "none",
+      scrollTrigger: {
+        trigger: heroSection,
+        start: "top top",
+        end: "bottom top",
+        scrub: true,
+      },
     });
-
-    if (document.body.classList.contains("envelope-locked")) {
-      lenisInstance.stop();
-    }
-
-    if (hasScrollTrigger) {
-      lenisInstance.on("scroll", window.ScrollTrigger.update);
-      window.gsap.ticker.add((time) => {
-        lenisInstance.raf(time * 1000);
-      });
-      window.gsap.ticker.lagSmoothing(0);
-    } else {
-      const raf = (time) => {
-        lenisInstance.raf(time);
-        requestAnimationFrame(raf);
-      };
-      requestAnimationFrame(raf);
-    }
-
-    // Smooth anchor navigation via Lenis
-    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-      anchor.addEventListener("click", (e) => {
-        const href = anchor.getAttribute("href");
-        if (!href || href === "#") return;
-        const target = document.querySelector(href);
-        if (target) {
-          e.preventDefault();
-          lenisInstance.scrollTo(target, { offset: -12 });
-        }
-      });
-    });
-  }
-
-  if (hasScrollTrigger) {
-    const heroCrest = document.querySelector(".botanical-crest");
-    const heroSection = document.getElementById("hero");
-    if (heroCrest && heroSection) {
-      window.gsap.to(heroCrest, {
-        y: -26,
-        ease: "none",
-        scrollTrigger: {
-          trigger: heroSection,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-    }
   }
 }
 
