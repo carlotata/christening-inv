@@ -19,10 +19,14 @@ const prefersReducedMotion = () =>
 /* ==========================================================================
    DOM Initialization
    ========================================================================== */
-document.addEventListener("DOMContentLoaded", () => {
+let activeInviteToken = "";
+let serverInviteResponded = null;
+let serverWishes = [];
+
+document.addEventListener("DOMContentLoaded", async () => {
   document.body.classList.add("js-anim");
   hydrateConfigContent();
-  const isExpired = applyPersonalizedInvite();
+  const isExpired = await applyPersonalizedInvite();
   if (isExpired) return;
   initHeroCrestPaths();
   initEnvelopeIntro();
@@ -36,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initRSVPForm();
   initWishControls();
   renderWishes();
+  loadSharedWishes();
   initScrollReveal();
   initInfiniteAnimObserver();
   initSmoothScrollAndGSAP();
@@ -89,59 +94,88 @@ function decodeInviteToken(token) {
   }
 }
 
-function applyPersonalizedInvite() {
+async function applyPersonalizedInvite() {
   const params = new URLSearchParams(window.location.search);
-  let data = null;
 
+  // 1. Server-tracked single-use token (?t=...) backed by Supabase
+  if (params.has("t")) {
+    const token = (params.get("t") || "").trim();
+    if (token) {
+      try {
+        const res = await fetch(`/api/invite?token=${encodeURIComponent(token)}`);
+        if (res.ok) {
+          const info = await res.json();
+          if (info.expired) {
+            showExpiredScreen(info.guest?.name || "", info.guest?.expires_at || "");
+            return true;
+          }
+          if (info.valid && info.guest) {
+            activeInviteToken = token;
+            applyGuestPersonalization(info.guest.name);
+            if (info.responded) {
+              serverInviteResponded = info.guest;
+            }
+            return false;
+          }
+        }
+      } catch {
+        // Fall through gracefully if offline
+      }
+    }
+  }
+
+  // 2. Legacy client-side encoded token (?invite=... or ?to=...)
+  let data = null;
   if (params.has("invite")) {
     data = decodeInviteToken(params.get("invite") || "");
-  } else if (params.has("to") || params.has("exp") || params.has("seats")) {
+  } else if (params.has("to") || params.has("exp")) {
     data = {
       name: params.get("to") || "",
-      seats: Number(params.get("seats") || 0) || undefined,
       exp: params.get("exp") || "",
     };
   }
 
   if (!data) return false;
 
-  // Check date-based expiration
   if (data.exp && /^\d{4}-\d{2}-\d{2}$/.test(data.exp)) {
     const expiryEnd = new Date(`${data.exp}T23:59:59`).getTime();
     if (!Number.isNaN(expiryEnd) && Date.now() > expiryEnd) {
-      const expiredOverlay = document.getElementById("expired-overlay");
-      const envelopeOverlay = document.getElementById("envelope-overlay");
-      const expiredMsg = document.getElementById("expired-message");
-      if (envelopeOverlay) envelopeOverlay.classList.add("is-hidden");
-      if (expiredOverlay) expiredOverlay.hidden = false;
-      if (expiredMsg && data.name) {
-        expiredMsg.textContent = `Dear ${data.name}, the RSVP window for this invitation closed on ${data.exp}. Please reach out to ${CONFIG.parentsNames} directly if you'd still like to connect.`;
-      }
-      document.body.classList.add("envelope-locked");
+      showExpiredScreen(data.name || "", data.exp);
       return true;
     }
   }
 
-  // Personalize envelope greeting & lock RSVP name field
-  const guestName = typeof data.name === "string" ? data.name.trim() : "";
+  applyGuestPersonalization(typeof data.name === "string" ? data.name.trim() : "");
+  return false;
+}
 
-  if (guestName) {
-    const greetingEl = document.getElementById("env-guest-greeting");
-    if (greetingEl) {
-      greetingEl.textContent = `Especially for ${guestName}`;
-      greetingEl.hidden = false;
-    }
+function showExpiredScreen(guestName, expDate) {
+  const expiredOverlay = document.getElementById("expired-overlay");
+  const envelopeOverlay = document.getElementById("envelope-overlay");
+  const expiredMsg = document.getElementById("expired-message");
+  if (envelopeOverlay) envelopeOverlay.classList.add("is-hidden");
+  if (expiredOverlay) expiredOverlay.hidden = false;
+  if (expiredMsg && guestName) {
+    expiredMsg.textContent = `Dear ${guestName}, the RSVP window for this invitation closed${expDate ? ` on ${expDate}` : ""}. Please reach out to ${CONFIG.parentsNames} directly if you'd still like to connect.`;
+  }
+  document.body.classList.add("envelope-locked");
+}
 
-    const nameInput = document.getElementById("rsvp-name");
-    if (nameInput) {
-      nameInput.value = guestName;
-      nameInput.readOnly = true;
-      nameInput.classList.add("is-locked");
-      nameInput.setAttribute("aria-readonly", "true");
-    }
+function applyGuestPersonalization(guestName) {
+  if (!guestName) return;
+  const greetingEl = document.getElementById("env-guest-greeting");
+  if (greetingEl) {
+    greetingEl.textContent = `Especially for ${guestName}`;
+    greetingEl.hidden = false;
   }
 
-  return false;
+  const nameInput = document.getElementById("rsvp-name");
+  if (nameInput) {
+    nameInput.value = guestName;
+    nameInput.readOnly = true;
+    nameInput.classList.add("is-locked");
+    nameInput.setAttribute("aria-readonly", "true");
+  }
 }
 
 function setText(id, value) {
@@ -800,6 +834,22 @@ function initRSVPForm() {
     }
   };
 
+  // If server says this personal link already responded, lock across all devices
+  if (serverInviteResponded) {
+    if (thankyouHeading) thankyouHeading.textContent = "RSVP Already Submitted";
+    if (summaryEl) {
+      summaryEl.textContent =
+        serverInviteResponded.status === "yes"
+          ? `Thank you, ${serverInviteResponded.name}! Your RSVP has already been confirmed.`
+          : `Thank you for letting us know, ${serverInviteResponded.name}. Your response has already been recorded.`;
+    }
+    if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
+    if (anotherBtn) anotherBtn.hidden = true;
+    form.hidden = true;
+    thankyou.hidden = false;
+    return;
+  }
+
   // Enforce per-device submission limit only when maxSubmissionsPerDevice > 0
   if (MAX_SUBMISSIONS > 0) {
     const initialState = getLockState();
@@ -952,6 +1002,7 @@ function initRSVPForm() {
               guests: "1",
               message,
               website,
+              token: activeInviteToken || undefined,
             }),
           });
           const data = await res.json().catch(() => ({}));
@@ -1045,20 +1096,43 @@ function buildMailtoUrl(name, attending, guests, message) {
   )}&body=${encodeURIComponent(body)}`;
 }
 
+async function loadSharedWishes() {
+  try {
+    const res = await fetch("/api/wishes");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.wishes) && data.wishes.length) {
+      serverWishes = data.wishes;
+      renderWishes();
+    }
+  } catch {
+    // Offline or unconfigured: keep local + initial wishes
+  }
+}
+
 function getStoredWishes() {
-  const list = [...CONFIG.initialWishes];
+  const combined = [...serverWishes, ...CONFIG.initialWishes];
+  const seen = new Set();
+  let mine = null;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.myWish);
     if (raw) {
-      const mine = JSON.parse(raw);
-      if (mine && mine.name && mine.message) {
-        return [{ ...mine, isOwn: true }, ...list];
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.name && parsed.message) {
+        mine = { ...parsed, isOwn: true };
       }
     }
   } catch {
     // Ignore storage errors
   }
-  return list;
+
+  const ordered = mine ? [mine, ...combined] : combined;
+  return ordered.filter((w) => {
+    const key = `${(w.name || "").trim().toLowerCase()}|${(w.message || "").trim().toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function saveToStorageList(key, item) {

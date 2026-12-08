@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Invite Link Generator</title>
+  <title>Host RSVP Dashboard &amp; Invite Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -12,26 +12,36 @@
   />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .gen-page {
+    .dash-page {
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 2rem 1.25rem;
+      padding: 2rem 1.25rem 3.5rem;
+      max-width: 880px;
+      margin-inline: auto;
     }
 
-    .gen-card {
-      width: 100%;
-      max-width: 580px;
+    .dash-card {
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
       outline: 1px solid rgba(197, 160, 89, 0.22);
       outline-offset: -8px;
       border-radius: var(--radius-card);
-      padding: clamp(2rem, 4.5vw, 2.75rem);
+      padding: clamp(1.75rem, 4vw, 2.5rem);
       box-shadow: var(--shadow-soft);
     }
 
-    .gen-emblem {
+    .pin-gate {
+      max-width: 420px;
+      margin: 10vh auto 0;
+      text-align: center;
+    }
+
+    .pin-gate[hidden],
+    .dash-shell[hidden],
+    .gen-output[hidden] {
+      display: none;
+    }
+
+    .dash-emblem {
       width: 30px;
       height: 30px;
       margin: 0 auto 0.65rem;
@@ -39,54 +49,85 @@
       display: block;
     }
 
-    .gen-card h1 {
-      font-size: clamp(1.9rem, 4vw, 2.4rem);
+    .dash-header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .dash-header h1 {
+      font-size: clamp(1.9rem, 4vw, 2.45rem);
+    }
+
+    .dash-sub {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-top: 0.35rem;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .stats-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem 0.75rem;
       text-align: center;
     }
 
-    .gen-sub {
-      text-align: center;
+    .stat-num {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--dusty-blue-deep);
+      font-variant-numeric: tabular-nums lining-nums;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
       color: var(--text-secondary);
-      font-size: 0.94rem;
-      margin-top: 0.4rem;
-      margin-bottom: 1.65rem;
+      margin-top: 0.25rem;
+      display: block;
     }
 
     .gen-form {
       display: flex;
       flex-direction: column;
-      gap: 1.15rem;
-    }
-
-    .gen-url-toggle {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     .gen-output {
-      margin-top: 1.5rem;
+      margin-top: 1.25rem;
       padding: 1.25rem;
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
-    }
-
-    .gen-output[hidden] {
-      display: none;
+      gap: 0.8rem;
     }
 
     .gen-qr-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.65rem;
-      padding-block: 0.35rem;
+      gap: 0.6rem;
     }
 
     .gen-qr-box img {
@@ -100,7 +141,7 @@
       width: 100%;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.82rem;
-      padding: 0.65rem 0.75rem;
+      padding: 0.6rem 0.75rem;
       border-radius: 8px;
       border: 1px solid rgba(140, 107, 45, 0.28);
       background: var(--bg-ivory);
@@ -111,7 +152,7 @@
     .gen-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.65rem;
+      gap: 0.6rem;
     }
 
     .gen-actions .btn {
@@ -122,101 +163,193 @@
       font-size: 0.86rem;
       color: var(--sage-deep);
       font-weight: 500;
-      min-height: 1.2em;
       text-align: center;
+      min-height: 1.2em;
     }
 
-    .gen-history {
-      margin-top: 1.65rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border-subtle);
+    .guest-list-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.75rem 0 1rem;
     }
 
-    .gen-history[hidden] {
-      display: none;
+    .guest-list-header h2 {
+      font-size: 1.55rem;
     }
 
-    .gen-history h2 {
-      font-size: 1.25rem;
-      margin-bottom: 0.75rem;
+    .guest-list-actions {
+      display: flex;
+      gap: 0.5rem;
     }
 
-    .gen-history-list {
+    .guest-list {
       list-style: none;
       margin: 0;
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.75rem;
     }
 
-    .gen-history-item {
+    .guest-row {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.6rem 0.85rem;
+      padding: 0.9rem 1rem;
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      font-size: 0.9rem;
+      border-radius: 12px;
     }
 
-    .gen-history-item small {
+    .guest-info {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .guest-info strong {
       display: block;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .guest-msg {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1.02rem;
       color: var(--text-secondary);
+      margin-top: 0.2rem;
+      overflow-wrap: anywhere;
+    }
+
+    .guest-meta {
       font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .guest-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-pill {
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-yes {
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+    }
+
+    .status-no {
+      background: var(--dusty-blue-soft);
+      color: var(--dusty-blue-deep);
+    }
+
+    .status-pending {
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+    }
+
+    .dash-banner {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+
+    .dash-banner[hidden] {
+      display: none;
     }
   </style>
 </head>
 <body>
-  <main class="gen-page">
-    <section class="gen-card">
-      <svg class="gen-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+  <main class="dash-page">
+    <!-- PIN Gate -->
+    <section id="pin-gate" class="dash-card pin-gate">
+      <svg class="dash-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
       </svg>
-      <h1>Personal Invite Generator</h1>
-      <p class="gen-sub" id="gen-subtitle">
-        Create a locked, personalized invitation link &amp; QR code for each guest.
-      </p>
+      <h1>Host Dashboard</h1>
+      <p class="dash-sub" style="margin-bottom:1.25rem;">Enter your host PIN to manage guest invites and live RSVPs.</p>
+      <form id="pin-form" class="gen-form" style="border:none;padding-bottom:0;">
+        <div class="form-field">
+          <label for="pin-input" style="text-align:left;">Host PIN</label>
+          <input type="password" id="pin-input" placeholder="Enter PIN" required autocomplete="current-password" />
+          <span class="field-error" id="pin-error" aria-live="polite" style="text-align:left;"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Unlock Dashboard</button>
+      </form>
+    </section>
+
+    <!-- Main Dashboard -->
+    <section id="dash-shell" class="dash-card dash-shell" hidden>
+      <div class="dash-header">
+        <svg class="dash-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+        </svg>
+        <h1>Host RSVP Dashboard</h1>
+        <p class="dash-sub" id="dash-subtitle">Generate personal invite links &amp; track live responses.</p>
+      </div>
+
+      <div id="dash-banner" class="dash-banner" hidden></div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-num" id="stat-total">0</span>
+          <span class="stat-label">Invited</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-yes">0</span>
+          <span class="stat-label">Attending</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-no">0</span>
+          <span class="stat-label">Declined</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-pending">0</span>
+          <span class="stat-label">Pending</span>
+        </div>
+      </div>
 
       <form id="gen-form" class="gen-form" novalidate>
-        <div class="form-field">
-          <label for="gen-guest-name">Guest Full Name (First &amp; Last Name)</label>
-          <input
-            type="text"
-            id="gen-guest-name"
-            placeholder="e.g., Clara Mendoza"
-            maxlength="80"
-            required
-          />
-          <span class="field-error" id="gen-name-error" aria-live="polite"></span>
-        </div>
-
-        <div class="form-field">
-          <label for="gen-expiry">Link Expiration Date (Optional)</label>
-          <input type="date" id="gen-expiry" value="2027-01-31" />
-        </div>
-
-        <div class="form-field">
-          <div class="gen-url-toggle">
-            <label for="gen-base-url">Invitation Base URL</label>
-            <button type="button" id="toggle-url-edit" class="link-btn" style="font-size:0.8rem;">Edit URL</button>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="gen-guest-name">Guest Full Name (First &amp; Last Name)</label>
+            <input type="text" id="gen-guest-name" placeholder="e.g., Clara Mendoza" maxlength="80" required />
+            <span class="field-error" id="gen-name-error" aria-live="polite"></span>
           </div>
-          <input type="text" id="gen-base-url" class="is-locked" readonly required />
+          <div class="form-field">
+            <label for="gen-expiry">Link Expiration (Optional)</label>
+            <input type="date" id="gen-expiry" value="2027-01-31" />
+          </div>
         </div>
-
-        <button type="submit" class="btn btn-primary btn-full">Generate Unique Invite Link &amp; QR</button>
+        <button type="submit" id="gen-submit-btn" class="btn btn-primary btn-full">
+          Create Personal Invite Link &amp; QR
+        </button>
       </form>
 
       <div id="gen-output" class="gen-output" hidden>
         <div class="gen-qr-box">
-          <img id="gen-qr-img" src="" alt="Invitation QR Code" width="184" height="184" />
+          <img id="gen-qr-img" src="" alt="Invitation QR Code" width="180" height="180" />
           <a id="download-qr-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">
             Open / Save QR Code
           </a>
         </div>
-        <label for="gen-result-url" style="font-size: 0.84rem; font-weight: 500;">Personalized Link</label>
         <textarea id="gen-result-url" class="gen-url" rows="2" readonly></textarea>
         <div class="gen-actions">
           <button type="button" id="copy-msg-btn" class="btn btn-primary btn-sm">Copy Invite Message</button>
@@ -226,10 +359,15 @@
         <p id="gen-status" class="gen-status" aria-live="polite"></p>
       </div>
 
-      <div id="gen-history" class="gen-history" hidden>
-        <h2>Recently Generated Links</h2>
-        <ul id="gen-history-list" class="gen-history-list"></ul>
+      <div class="guest-list-header">
+        <h2>Guest List &amp; Live Status</h2>
+        <div class="guest-list-actions">
+          <button type="button" id="refresh-btn" class="btn btn-outline btn-sm">Refresh</button>
+          <button type="button" id="export-csv-btn" class="btn btn-outline btn-sm">Export CSV</button>
+        </div>
       </div>
+
+      <ul id="guest-list" class="guest-list"></ul>
     </section>
   </main>
 
@@ -238,48 +376,45 @@
     const CFG = window.CONFIG || {};
     if (CFG.theme) document.documentElement.dataset.theme = CFG.theme;
     if (CFG.babyFullName) {
-      document.title = `Invite Generator — ${CFG.babyFullName}`;
-      document.getElementById("gen-subtitle").textContent =
-        `Create a locked, personalized christening link & QR code for ${CFG.babyFullName}.`;
+      document.title = `Host Dashboard — ${CFG.babyFullName}`;
+      document.getElementById("dash-subtitle").textContent =
+        `Manage personal invites & live RSVPs for ${CFG.babyFullName}.`;
+    }
+    if (CFG.rsvpDeadlineISO) {
+      document.getElementById("gen-expiry").value = CFG.rsvpDeadlineISO;
     }
 
-    const baseInput = document.getElementById("gen-base-url");
-    const toggleUrlBtn = document.getElementById("toggle-url-edit");
+    const PIN_KEY = "christening_host_pin_v1";
+    const pinGate = document.getElementById("pin-gate");
+    const dashShell = document.getElementById("dash-shell");
+    const pinForm = document.getElementById("pin-form");
+    const pinInput = document.getElementById("pin-input");
+    const pinError = document.getElementById("pin-error");
+    const dashBanner = document.getElementById("dash-banner");
+    const guestListEl = document.getElementById("guest-list");
+    const genForm = document.getElementById("gen-form");
     const nameInput = document.getElementById("gen-guest-name");
     const nameError = document.getElementById("gen-name-error");
     const expiryInput = document.getElementById("gen-expiry");
-    const form = document.getElementById("gen-form");
     const output = document.getElementById("gen-output");
     const resultUrl = document.getElementById("gen-result-url");
     const previewBtn = document.getElementById("preview-link-btn");
     const statusEl = document.getElementById("gen-status");
-    const historyBox = document.getElementById("gen-history");
-    const historyList = document.getElementById("gen-history-list");
 
-    const HISTORY_KEY = "christening_generated_links_v1";
+    let activePin = sessionStorage.getItem(PIN_KEY) || "";
+    let currentGuests = [];
+    let lastGuestName = "";
+    let lastGeneratedUrl = "";
 
-    if (CFG.rsvpDeadlineISO && expiryInput) expiryInput.value = CFG.rsvpDeadlineISO;
-    baseInput.value = new URL("index.html", window.location.href).href;
+    const baseInviteUrl = new URL("index.html", window.location.href).href;
 
-    toggleUrlBtn.addEventListener("click", () => {
-      const locked = baseInput.readOnly;
-      baseInput.readOnly = !locked;
-      baseInput.classList.toggle("is-locked", !locked);
-      toggleUrlBtn.textContent = locked ? "Lock URL" : "Edit URL";
-      if (locked) baseInput.focus();
-    });
-
-    function encodeToken(obj) {
-      const json = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(json);
-      let binary = "";
-      bytes.forEach((b) => {
-        binary += String.fromCharCode(b);
-      });
-      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    function buildPersonalUrl(token) {
+      const url = new URL(baseInviteUrl);
+      url.searchParams.set("t", token);
+      return url.href;
     }
 
-    function escapeHtml(str) {
+    function escapeHtml(str = "") {
       return String(str)
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
@@ -288,116 +423,173 @@
         .replaceAll("'", "&#39;");
     }
 
-    function getHistory() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+    function showGeneratedLink(name, url) {
+      lastGuestName = name;
+      lastGeneratedUrl = url;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(url)}`;
+      document.getElementById("gen-qr-img").src = qrUrl;
+      document.getElementById("download-qr-btn").href = qrUrl;
+      resultUrl.value = url;
+      previewBtn.href = url;
+      output.hidden = false;
+      statusEl.textContent = `Personal link & QR ready for ${name}!`;
     }
 
-    function saveHistory(entry) {
-      try {
-        const list = getHistory().filter(
-          (item) => item.name.toLowerCase() !== entry.name.toLowerCase()
-        );
-        list.unshift(entry);
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 12)));
-      } catch {
-        // Ignore storage errors
+    async function loadDashboard() {
+      dashBanner.hidden = true;
+      const res = await fetch("/api/admin", {
+        headers: { "x-admin-pin": activePin },
+      });
+
+      if (res.status === 401) {
+        sessionStorage.removeItem(PIN_KEY);
+        activePin = "";
+        pinGate.hidden = false;
+        dashShell.hidden = true;
+        pinError.textContent = "Incorrect host PIN. Please try again.";
+        return false;
       }
-      renderHistory();
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        pinGate.hidden = true;
+        dashShell.hidden = false;
+        dashBanner.textContent = data.error || "Could not load dashboard.";
+        dashBanner.hidden = false;
+        return true;
+      }
+
+      pinGate.hidden = true;
+      dashShell.hidden = false;
+      currentGuests = Array.isArray(data.guests) ? data.guests : [];
+      const stats = data.stats || { total: 0, attending: 0, declined: 0, pending: 0 };
+
+      document.getElementById("stat-total").textContent = String(stats.total);
+      document.getElementById("stat-yes").textContent = String(stats.attending);
+      document.getElementById("stat-no").textContent = String(stats.declined);
+      document.getElementById("stat-pending").textContent = String(stats.pending);
+
+      renderGuests();
+      return true;
     }
 
-    function renderHistory() {
-      const list = getHistory();
-      if (!list.length) {
-        historyBox.hidden = true;
+    function renderGuests() {
+      if (!currentGuests.length) {
+        guestListEl.innerHTML = `<li style="text-align:center;color:var(--text-secondary);padding:1rem;">No guests added yet. Create your first personal invite above!</li>`;
         return;
       }
-      historyBox.hidden = false;
-      historyList.innerHTML = list
-        .map(
-          (item, i) => `
-          <li class="gen-history-item">
-            <div>
-              <strong>${escapeHtml(item.name)}</strong>
-              <small>${item.exp ? `Expires ${escapeHtml(item.exp)}` : "No expiration"}</small>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm history-copy-btn" data-index="${i}">Copy</button>
-          </li>
-        `
-        )
+
+      guestListEl.innerHTML = currentGuests
+        .map((g) => {
+          const pillClass =
+            g.status === "yes" ? "status-yes" : g.status === "no" ? "status-no" : "status-pending";
+          const pillText =
+            g.status === "yes" ? "Attending" : g.status === "no" ? "Declined" : "Pending";
+          const url = buildPersonalUrl(g.token);
+
+          return `
+            <li class="guest-row">
+              <div class="guest-info">
+                <strong>${escapeHtml(g.name)}</strong>
+                ${g.message ? `<p class="guest-msg">“${escapeHtml(g.message)}”</p>` : ""}
+                <p class="guest-meta">${g.expires_at ? `Expires ${escapeHtml(g.expires_at)}` : "No expiration"}</p>
+              </div>
+              <div class="guest-controls">
+                <span class="status-pill ${pillClass}">${pillText}</span>
+                <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
+                <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
+                <button type="button" class="wish-remove-btn row-del-btn" data-id="${escapeHtml(g.id)}">Delete</button>
+              </div>
+            </li>
+          `;
+        })
         .join("");
 
-      historyList.querySelectorAll(".history-copy-btn").forEach((btn) => {
+      guestListEl.querySelectorAll(".row-copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const item = list[Number(btn.dataset.index)];
-          if (!item) return;
           try {
-            await navigator.clipboard.writeText(item.url);
+            await navigator.clipboard.writeText(btn.dataset.url);
             btn.textContent = "Copied!";
-            window.setTimeout(() => (btn.textContent = "Copy"), 1500);
-          } catch {
-            // Fallback
-          }
+            window.setTimeout(() => (btn.textContent = "Copy Link"), 1500);
+          } catch {}
+        });
+      });
+
+      guestListEl.querySelectorAll(".row-qr-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          showGeneratedLink(btn.dataset.name, btn.dataset.url);
+          output.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+
+      guestListEl.querySelectorAll(".row-del-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this guest invite?")) return;
+          await fetch(`/api/admin?id=${encodeURIComponent(btn.dataset.id)}`, {
+            method: "DELETE",
+            headers: { "x-admin-pin": activePin },
+          });
+          loadDashboard();
         });
       });
     }
 
-    let lastGuestName = "";
-    let lastGeneratedUrl = "";
-
-    form.addEventListener("submit", (e) => {
+    pinForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const base = baseInput.value.trim();
-      const name = nameInput.value.trim().replace(/\s+/g, " ");
-      const nameParts = name.split(" ").filter((p) => p.length >= 2);
-      const exp = expiryInput.value.trim();
+      pinError.textContent = "";
+      activePin = pinInput.value.trim();
+      if (!activePin) return;
+      const ok = await loadDashboard();
+      if (ok) sessionStorage.setItem(PIN_KEY, activePin);
+    });
 
-      if (!name || nameParts.length < 2) {
+    genForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim().replace(/\s+/g, " ");
+      const parts = name.split(" ").filter((p) => p.length >= 2);
+      if (!name || parts.length < 2) {
         nameError.textContent = "Please enter both First and Last Name (e.g., Clara Mendoza).";
         nameInput.focus();
         return;
       }
       nameError.textContent = "";
-      if (!base) return;
 
-      const payload = { name };
-      if (exp) payload.exp = exp;
+      const submitBtn = document.getElementById("gen-submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating...";
 
-      const token = encodeToken(payload);
-      const url = new URL(base);
-      url.searchParams.set("invite", token);
-
-      lastGuestName = name;
-      lastGeneratedUrl = url.href;
-
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(lastGeneratedUrl)}`;
-      const qrImg = document.getElementById("gen-qr-img");
-      const qrDownload = document.getElementById("download-qr-btn");
-      if (qrImg) qrImg.src = qrUrl;
-      if (qrDownload) qrDownload.href = qrUrl;
-
-      resultUrl.value = lastGeneratedUrl;
-      previewBtn.href = lastGeneratedUrl;
-      output.hidden = false;
-      statusEl.textContent = `Personal link & QR ready for ${name}!`;
-
-      saveHistory({ name, exp, url: lastGeneratedUrl });
+      try {
+        const res = await fetch("/api/admin", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-pin": activePin,
+          },
+          body: JSON.stringify({
+            name,
+            expires_at: expiryInput.value.trim() || null,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          nameError.textContent = data.error || "Could not create invite.";
+        } else if (data.guest) {
+          nameInput.value = "";
+          showGeneratedLink(data.guest.name, buildPersonalUrl(data.guest.token));
+          loadDashboard();
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Personal Invite Link & QR";
+      }
     });
 
     document.getElementById("copy-link-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
       try {
         await navigator.clipboard.writeText(lastGeneratedUrl);
-        statusEl.textContent = "Personal link copied to clipboard!";
-      } catch {
-        resultUrl.select();
-        document.execCommand("copy");
         statusEl.textContent = "Personal link copied!";
-      }
+      } catch {}
     });
 
     document.getElementById("copy-msg-btn").addEventListener("click", async () => {
@@ -407,12 +599,40 @@
       try {
         await navigator.clipboard.writeText(msg);
         statusEl.textContent = "Ready-to-send invite message copied!";
-      } catch {
-        statusEl.textContent = "Could not access clipboard automatically—copy the link above.";
-      }
+      } catch {}
     });
 
-    renderHistory();
+    document.getElementById("refresh-btn").addEventListener("click", loadDashboard);
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const rows = [["Name", "Status", "Message", "Expires At", "Responded At", "Invite Link"]];
+      currentGuests.forEach((g) => {
+        rows.push([
+          g.name || "",
+          g.status === "yes" ? "Attending" : g.status === "no" ? "Declined" : "Pending",
+          g.message || "",
+          g.expires_at || "",
+          g.responded_at || "",
+          buildPersonalUrl(g.token),
+        ]);
+      });
+      const csv = rows
+        .map((r) => r.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
+        .join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "christening-rsvps.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    if (activePin) {
+      loadDashboard();
+    }
   </script>
 </body>
 </html>
