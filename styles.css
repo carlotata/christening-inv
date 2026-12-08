@@ -215,17 +215,17 @@ p {
   inset: 0;
   background: linear-gradient(
     110deg,
-    transparent 20%,
-    rgba(255, 249, 236, 0.28) 50%,
-    transparent 80%
+    transparent 18%,
+    rgba(255, 249, 236, 0.36) 50%,
+    transparent 82%
   );
   transform: translateX(-120%);
-  animation: btnShimmer 4.6s ease-in-out infinite;
+  animation: btnShimmer 3.2s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes btnShimmer {
-  0%, 62% {
+  0%, 45% {
     transform: translateX(-120%);
   }
   100% {
@@ -270,8 +270,9 @@ p {
 }
 
 .btn-sm {
-  padding: 0.55rem 1.15rem;
-  font-size: 0.85rem;
+  padding: 0.65rem 1.2rem;
+  min-height: 44px;
+  font-size: 0.86rem;
 }
 
 .btn-full {
@@ -288,7 +289,7 @@ p {
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s ease;
+  transition: opacity 0.5s var(--ease-soft), visibility 0.5s ease;
 }
 
 .envelope-overlay.is-hidden {
@@ -520,8 +521,7 @@ p {
   background: #F9F3E9;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  border-top: 1px solid rgba(140, 107, 45, 0.22);
+  transition: transform 0.55s var(--ease-soft);
 }
 
 /* Wax Seal */
@@ -628,6 +628,10 @@ p {
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
+.music-toggle[hidden] {
+  display: none;
+}
+
 .music-toggle:hover {
   transform: translateY(-2px);
   border-color: var(--gold);
@@ -723,7 +727,7 @@ p {
 .hero-section {
   position: relative;
   z-index: 2;
-  min-height: min(88vh, 760px);
+  min-height: min(94svh, 800px);
   display: grid;
   place-items: center;
   padding-block: 4.5rem 3.5rem;
@@ -849,7 +853,7 @@ body.js-anim:not(.blessing-start) .hero-baby-name {
 }
 
 body.js-anim .crest-svg path {
-  transition: stroke-dashoffset 1.6s var(--ease-soft);
+  transition: stroke-dashoffset 1.2s var(--ease-soft);
 }
 
 body.js-anim.blessing-start .crest-svg path {
@@ -859,30 +863,30 @@ body.js-anim.blessing-start .crest-svg path {
 body.js-anim.blessing-start .hero-invite-line {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.6s var(--ease-out) 0.35s, transform 0.6s var(--ease-out) 0.35s;
+  transition: opacity 0.45s var(--ease-out) 0.15s, transform 0.45s var(--ease-out) 0.15s;
 }
 
 body.js-anim.blessing-start .hero-baby-name {
   clip-path: inset(-18px -18px -18px -18px);
-  transition: clip-path 1.4s var(--ease-soft) 0.9s;
+  transition: clip-path 1s var(--ease-soft) 0.42s;
 }
 
 body.js-anim.blessing-start .hero-date-line {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.6s var(--ease-out) 1.55s, transform 0.6s var(--ease-out) 1.55s;
+  transition: opacity 0.45s var(--ease-out) 0.92s, transform 0.45s var(--ease-out) 0.92s;
 }
 
 body.js-anim.blessing-start .hero-venue-line {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.6s var(--ease-out) 1.7s, transform 0.6s var(--ease-out) 1.7s;
+  transition: opacity 0.45s var(--ease-out) 1.05s, transform 0.45s var(--ease-out) 1.05s;
 }
 
 body.js-anim.blessing-start .hero-actions {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.6s var(--ease-out) 1.85s, transform 0.6s var(--ease-out) 1.85s;
+  transition: opacity 0.45s var(--ease-out) 1.18s, transform 0.45s var(--ease-out) 1.18s;
 }
 
 body.js-anim.blessing-instant .crest-svg path,
@@ -932,7 +936,7 @@ body.js-anim.blessing-instant .hero-actions {
   font-size: clamp(2.2rem, 5vw, 3rem);
   font-weight: 600;
   color: var(--dusty-blue-deep);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   line-height: 1.15;
   height: 1.15em;
   overflow: hidden;
@@ -1301,6 +1305,8 @@ body.js-anim.blessing-instant .hero-actions {
 
 .gallery-item {
   position: relative;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -1414,14 +1420,14 @@ body.js-anim.blessing-instant .hero-actions {
 
 .lightbox-close {
   position: absolute;
-  top: 0.75rem;
-  right: 0.9rem;
+  top: 0.65rem;
+  right: 0.65rem;
   background: var(--bg-cream);
   border: 1px solid var(--border-subtle);
   border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  font-size: 1.35rem;
+  width: 44px;
+  height: 44px;
+  font-size: 1.45rem;
   line-height: 1;
   color: var(--text-primary);
   cursor: pointer;
@@ -1845,7 +1851,8 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .wish-filter {
-  padding: 0.4rem 1rem;
+  padding: 0.55rem 1.15rem;
+  min-height: 44px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: var(--bg-cream);
@@ -1889,7 +1896,8 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .wish-filter {
-  padding: 0.4rem 1rem;
+  padding: 0.55rem 1.15rem;
+  min-height: 44px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: var(--bg-cream);
@@ -1957,9 +1965,10 @@ body.js-anim.blessing-instant .hero-actions {
 .wish-remove-btn {
   background: none;
   border: none;
-  padding: 0.1rem 0.25rem;
+  padding: 0.45rem 0.5rem;
+  min-height: 36px;
   font-family: var(--font-body);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   text-decoration: underline;
   text-underline-offset: 2px;

@@ -245,7 +245,7 @@ function initEnvelopeIntro() {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
       document.body.classList.add("blessing-start");
-    }, 950);
+    }, 680);
   };
 
   trigger.addEventListener("click", openInvitation);
@@ -259,22 +259,19 @@ function initMusicPlayer() {
   const label = document.getElementById("music-status-label");
   if (!audio || !toggleBtn || !label) return;
 
-  audio.addEventListener("error", () => {
+  const hideUnavailableMusic = () => {
     audioAvailable = false;
     toggleBtn.classList.remove("is-playing");
     toggleBtn.setAttribute("aria-pressed", "false");
-    label.textContent = "Music Unavailable";
-  });
+    toggleBtn.hidden = true;
+  };
+
+  audio.addEventListener("error", hideUnavailableMusic);
 
   // Also listen on the <source> element for missing file errors
   const source = audio.querySelector("source");
   if (source) {
-    source.addEventListener("error", () => {
-      audioAvailable = false;
-      toggleBtn.classList.remove("is-playing");
-      toggleBtn.setAttribute("aria-pressed", "false");
-      label.textContent = "Music Off";
-    });
+    source.addEventListener("error", hideUnavailableMusic);
   }
 
   toggleBtn.addEventListener("click", () => {
@@ -778,6 +775,13 @@ function initRSVPForm() {
   if (!form || !thankyou || !nameInput) return;
 
   const MAX_SUBMISSIONS = Number(CONFIG.maxSubmissionsPerDevice) || 0;
+  const helperNote = form.querySelector(".rsvp-helper-note");
+  if (helperNote) {
+    helperNote.textContent =
+      MAX_SUBMISSIONS > 0
+        ? `Confirm RSVP sends your response directly to the parents' Gmail (up to ${MAX_SUBMISSIONS} tries per device).`
+        : "Confirm RSVP sends your response directly to the parents' Gmail.";
+  }
 
   const getLockState = () => {
     try {
@@ -846,12 +850,10 @@ function initRSVPForm() {
       toEl.classList.add("is-entering");
       toEl.hidden = false;
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          toEl.classList.remove("is-entering");
-          onShown?.();
-        });
+        toEl.classList.remove("is-entering");
+        onShown?.();
       });
-    }, 220);
+    }, 150);
   };
 
   const handleRSVP = async (channel) => {
@@ -933,10 +935,6 @@ function initRSVPForm() {
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     updateRetryButton(nextCount);
 
-    if (attending === "yes") {
-      releaseBlessingDove(shell);
-    }
-
     if (channel === "messenger") {
       const formatted = formatRSVPText(name, attending, guests, message);
       const copied = await copyTextToClipboard(formatted);
@@ -1017,7 +1015,11 @@ function initRSVPForm() {
     }
     if (messengerBtn) messengerBtn.disabled = false;
 
-    swapPanels(form, thankyou);
+    swapPanels(form, thankyou, () => {
+      if (attending === "yes") {
+        releaseBlessingDove(shell);
+      }
+    });
   };
 
   form.addEventListener("submit", (e) => {
