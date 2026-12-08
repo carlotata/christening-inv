@@ -198,17 +198,64 @@ p {
 }
 
 .btn:active {
-  transform: translateY(0);
+  transform: scale(0.97);
 }
 
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   background-color: var(--sage-deep);
   color: #FFFFFF;
   box-shadow: 0 6px 18px -6px rgba(74, 97, 75, 0.45);
 }
 
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 249, 236, 0.28) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  animation: btnShimmer 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btnShimmer {
+  0%, 62% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
 .btn-primary:hover {
   background-color: #3B503C;
+}
+
+.btn:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: spinBtn 0.7s linear infinite;
+}
+
+@keyframes spinBtn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .btn-outline {
@@ -527,17 +574,6 @@ p {
 .envelope-hint {
   font-size: 0.86rem;
   color: var(--text-secondary);
-}
-
-.envelope-skip {
-  background: none;
-  border: none;
-  color: var(--dusty-blue-deep);
-  font-size: 0.82rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
 }
 
 /* Water Ripple from Wax Seal */
@@ -966,10 +1002,13 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .welcome-card {
+  position: relative;
   background: var(--bg-ivory);
   border: 1px solid var(--border-subtle);
+  outline: 1px solid rgba(197, 160, 89, 0.22);
+  outline-offset: -8px;
   border-radius: var(--radius-card);
-  padding: clamp(2rem, 5vw, 3.25rem);
+  padding: clamp(2.15rem, 5vw, 3.4rem);
   text-align: center;
   box-shadow: var(--shadow-soft);
 }
@@ -1514,8 +1553,10 @@ body.js-anim.blessing-instant .hero-actions {
   position: relative;
   background: var(--bg-ivory);
   border: 1px solid var(--border-subtle);
+  outline: 1px solid rgba(197, 160, 89, 0.22);
+  outline-offset: -8px;
   border-radius: var(--radius-card);
-  padding: clamp(1.75rem, 4.5vw, 2.75rem);
+  padding: clamp(1.9rem, 4.5vw, 2.9rem);
   box-shadow: var(--shadow-soft);
   overflow: visible;
 }
@@ -2045,6 +2086,8 @@ body.js-anim .welcome-card:not(.is-visible) h2::after {
 
   .hero-section::before,
   .crest-dove,
+  .btn-primary::after,
+  .btn-spinner,
   .baptismal-candle .candle-flame,
   .baptismal-candle .candle-flame-core,
   .baptismal-candle .candle-glow {

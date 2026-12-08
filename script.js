@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderWishes();
   initScrollReveal();
   initInfiniteAnimObserver();
+  initSmoothScrollAndGSAP();
 });
 
 function hydrateConfigContent() {
@@ -215,27 +216,29 @@ function spawnWaterRipples(overlay, sealEl) {
   }
 }
 
+let lenisInstance = null;
+
 function initEnvelopeIntro() {
   const overlay = document.getElementById("envelope-overlay");
   const trigger = document.getElementById("envelope-trigger");
-  const skipBtn = document.getElementById("skip-envelope-btn");
   const seal = trigger?.querySelector(".wax-seal");
   if (!overlay || !trigger) return;
 
   document.body.classList.add("envelope-locked");
   let opened = false;
 
-  const openInvitation = (instant = false) => {
+  const openInvitation = () => {
     if (opened) return;
     opened = true;
 
     tryPlayMusic();
 
-    if (instant || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
       document.body.classList.add("blessing-instant", "blessing-start");
       revealHeroCrestImmediately();
+      lenisInstance?.start();
       return;
     }
 
@@ -245,13 +248,11 @@ function initEnvelopeIntro() {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
       document.body.classList.add("blessing-start");
+      lenisInstance?.start();
     }, 950);
   };
 
-  trigger.addEventListener("click", () => openInvitation(false));
-  if (skipBtn) {
-    skipBtn.addEventListener("click", () => openInvitation(true));
-  }
+  trigger.addEventListener("click", openInvitation);
 }
 
 let audioAvailable = true;
@@ -877,7 +878,9 @@ function initRSVPForm() {
     isSubmitting = true;
     if (gmailBtn) {
       gmailBtn.disabled = true;
-      if (channel === "gmail") gmailBtn.textContent = "Sending...";
+      if (channel === "gmail") {
+        gmailBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> Sending...`;
+      }
     }
     if (messengerBtn) messengerBtn.disabled = true;
 
@@ -1216,6 +1219,77 @@ function initInfiniteAnimObserver() {
   );
 
   targets.forEach((el) => observer.observe(el));
+}
+
+/* ==========================================================================
+   GSAP ScrollTrigger Parallax & Lenis Smooth Scroll
+   ========================================================================== */
+function initSmoothScrollAndGSAP() {
+  if (prefersReducedMotion()) return;
+
+  const hasGsap = typeof window.gsap !== "undefined";
+  const hasScrollTrigger = hasGsap && typeof window.ScrollTrigger !== "undefined";
+  const hasLenis = typeof window.Lenis !== "undefined";
+
+  if (hasScrollTrigger) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+  }
+
+  if (hasLenis) {
+    lenisInstance = new window.Lenis({
+      duration: 1.1,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    if (document.body.classList.contains("envelope-locked")) {
+      lenisInstance.stop();
+    }
+
+    if (hasScrollTrigger) {
+      lenisInstance.on("scroll", window.ScrollTrigger.update);
+      window.gsap.ticker.add((time) => {
+        lenisInstance.raf(time * 1000);
+      });
+      window.gsap.ticker.lagSmoothing(0);
+    } else {
+      const raf = (time) => {
+        lenisInstance.raf(time);
+        requestAnimationFrame(raf);
+      };
+      requestAnimationFrame(raf);
+    }
+
+    // Smooth anchor navigation via Lenis
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener("click", (e) => {
+        const href = anchor.getAttribute("href");
+        if (!href || href === "#") return;
+        const target = document.querySelector(href);
+        if (target) {
+          e.preventDefault();
+          lenisInstance.scrollTo(target, { offset: -12 });
+        }
+      });
+    });
+  }
+
+  if (hasScrollTrigger) {
+    const heroCrest = document.querySelector(".botanical-crest");
+    const heroSection = document.getElementById("hero");
+    if (heroCrest && heroSection) {
+      window.gsap.to(heroCrest, {
+        y: -26,
+        ease: "none",
+        scrollTrigger: {
+          trigger: heroSection,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+    }
+  }
 }
 
 /* ==========================================================================
