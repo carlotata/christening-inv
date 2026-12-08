@@ -7,6 +7,23 @@
 
 const nodemailer = require("nodemailer");
 
+// In-memory per-IP rate limiter (5 requests per 15 minutes per warm instance)
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_MAX_REQUESTS = 5;
+const ipHits = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const recent = (ipHits.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX_REQUESTS) {
+    ipHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipHits.set(ip, recent);
+  return false;
+}
+
 function escapeHtml(str = "") {
   return String(str)
     .replaceAll("&", "&amp;")
@@ -80,6 +97,29 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // Same-origin check to block cross-site POST spam
+  const origin = req.headers.origin || "";
+  const host = req.headers.host || "";
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== host && !originHost.startsWith("localhost:") && !originHost.startsWith("127.0.0.1:")) {
+        return res.status(403).json({ error: "Forbidden origin." });
+      }
+    } catch {
+      return res.status(403).json({ error: "Invalid origin." });
+    }
+  }
+
+  // Per-IP rate limiting
+  const clientIp =
+    (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+    req.socket?.remoteAddress ||
+    "unknown";
+  if (isRateLimited(clientIp)) {
+    return res.status(429).json({ error: "Too many RSVP attempts. Please try again later." });
+  }
+
   const gmailUser = process.env.GMAIL_USER;
   const gmailPass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
   const toEmail = process.env.CLIENT_EMAIL || gmailUser;
@@ -88,12 +128,21 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "Gmail environment variables are missing." });
   }
 
-  const { babyName, name, attending, guests, message } = req.body || {};
-  const cleanName = typeof name === "string" ? name.trim() : "";
-  if (!cleanName) {
-    return res.status(400).json({ error: "Guest name is required." });
+  const { babyName, name, attending, guests, message, website } = req.body || {};
+
+  // Honeypot trap: bots fill hidden fields; silently succeed without sending email
+  if (typeof website === "string" && website.trim().length > 0) {
+    return res.status(200).json({ success: true });
   }
 
+  const cleanName = typeof name === "string" ? name.replace(/[\r\n]+/g, " ").trim().replace(/\s+/g, " ").slice(0, 80) : "";
+  const nameParts = cleanName.split(" ").filter((p) => p.length >= 2);
+  if (!cleanName || nameParts.length < 2) {
+    return res.status(400).json({ error: "Please enter both your first and last name." });
+  }
+
+  const cleanBaby = typeof babyName === "string" ? babyName.replace(/[\r\n]+/g, " ").trim().slice(0, 80) : "";
+  const cleanMessage = typeof message === "string" ? message.trim().slice(0, 500) : "";
   const statusLabel = attending === "no" ? "Declines" : "Attending";
   const subject = `Christening RSVP (${statusLabel}) — ${cleanName}`;
 
@@ -111,11 +160,11 @@ module.exports = async function handler(req, res) {
       to: toEmail,
       subject,
       html: buildEmailHtml({
-        babyName,
+        babyName: cleanBaby,
         name: cleanName,
         attending: attending === "no" ? "no" : "yes",
-        guests: guests || "1",
-        message: typeof message === "string" ? message.trim() : "",
+        guests: "1",
+        message: cleanMessage,
       }),
     });
 

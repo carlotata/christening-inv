@@ -346,11 +346,24 @@
                 id="rsvp-name"
                 name="name"
                 placeholder="e.g., Clara Mendoza"
+                maxlength="80"
                 required
                 autocomplete="name"
+                aria-describedby="rsvp-name-error"
               />
               <span class="field-error" id="rsvp-name-error" aria-live="polite"></span>
             </div>
+
+            <!-- Honeypot field for bot protection (hidden from real guests) -->
+            <input
+              type="text"
+              id="rsvp-website"
+              name="website"
+              tabindex="-1"
+              autocomplete="off"
+              aria-hidden="true"
+              style="position:absolute;left:-9999px;opacity:0;pointer-events:none;"
+            />
 
             <fieldset class="form-field attendance-fieldset">
               <legend>Will you be attending?</legend>
@@ -372,6 +385,7 @@
                 id="rsvp-message"
                 name="message"
                 rows="3"
+                maxlength="500"
                 placeholder="Share a short prayer, wish, or dietary note..."
               ></textarea>
             </div>

@@ -548,6 +548,7 @@ function getMotifSvg(motif, color) {
 }
 
 let activeLightboxIndex = 0;
+let lastLightboxTrigger = null;
 
 function renderGallery() {
   const grid = document.getElementById("gallery-grid");
@@ -610,6 +611,7 @@ function renderGallery() {
 function openLightbox(index) {
   const lightbox = document.getElementById("lightbox");
   if (!lightbox) return;
+  lastLightboxTrigger = document.activeElement;
   activeLightboxIndex = index;
   updateLightboxContent();
   lightbox.hidden = false;
@@ -640,6 +642,9 @@ function closeLightbox() {
     if (closed) return;
     closed = true;
     lightbox.hidden = true;
+    if (lastLightboxTrigger && typeof lastLightboxTrigger.focus === "function") {
+      lastLightboxTrigger.focus();
+    }
   };
   dialog?.addEventListener("transitionend", finishClose, { once: true });
   window.setTimeout(finishClose, 250);
@@ -865,12 +870,14 @@ function initRSVPForm() {
     const name = nameInput.value.trim().replace(/\s+/g, " ");
     const nameParts = name.split(" ").filter((p) => p.length >= 2);
     if (!name || nameParts.length < 2) {
+      nameInput.setAttribute("aria-invalid", "true");
       if (nameError) {
         nameError.textContent = "Please enter both your first and last name (e.g., Clara Mendoza).";
       }
       nameInput.focus();
       return;
     }
+    nameInput.setAttribute("aria-invalid", "false");
     if (nameError) nameError.textContent = "";
 
     isSubmitting = true;
@@ -949,6 +956,7 @@ function initRSVPForm() {
       try {
         let sent = false;
         if (CONFIG.rsvpMode === "resend") {
+          const website = document.getElementById("rsvp-website")?.value || "";
           const res = await fetch("/api/rsvp", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -958,6 +966,7 @@ function initRSVPForm() {
               attending,
               guests: "1",
               message,
+              website,
             }),
           });
           const data = await res.json().catch(() => ({}));
