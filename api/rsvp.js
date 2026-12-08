@@ -144,7 +144,7 @@ module.exports = async function handler(req, res) {
 
   // Persist to Supabase if configured (enforces true single-use on tokenized invites)
   const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (supabaseUrl && serviceKey) {
     const base = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/guests`;
     const sbHeaders = {
