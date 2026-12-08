@@ -1,0 +1,35 @@
+// Shared Neon Postgres helper — auto-creates the `guests` table on first request.
+// Works automatically with Vercel's Neon Storage integration (DATABASE_URL / POSTGRES_URL).
+
+const { neon } = require("@neondatabase/serverless");
+
+let schemaReady = false;
+
+function getConnectionString() {
+  return process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+}
+
+async function getDb() {
+  const conn = getConnectionString();
+  if (!conn) return null;
+
+  const sql = neon(conn);
+  if (!schemaReady) {
+    await sql`
+      CREATE TABLE IF NOT EXISTS guests (
+        id TEXT PRIMARY KEY,
+        token TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'yes', 'no')),
+        message TEXT NOT NULL DEFAULT '',
+        expires_at DATE,
+        responded_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    schemaReady = true;
+  }
+  return sql;
+}
+
+module.exports = { getDb };

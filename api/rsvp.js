@@ -5,7 +5,9 @@
 //   GMAIL_APP_PASSWORD  = 16-character Google App Password (no spaces needed)
 //   CLIENT_EMAIL        = carlotaviso040@gmail.com (or any client's Gmail)
 
+const crypto = require("crypto");
 const nodemailer = require("nodemailer");
+const { getDb } = require("./_db");
 
 // In-memory per-IP rate limiter (5 requests per 15 minutes per warm instance)
 const RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -142,61 +144,47 @@ module.exports = async function handler(req, res) {
   const cleanStatus = attending === "no" ? "no" : "yes";
   const cleanToken = typeof token === "string" ? token.trim().slice(0, 40) : "";
 
-  // Persist to Supabase if configured (enforces true single-use on tokenized invites)
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (supabaseUrl && serviceKey) {
-    const base = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/guests`;
-    const sbHeaders = {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      "Content-Type": "application/json",
-    };
-
-    try {
+  // Persist to Neon Postgres if configured (enforces true single-use on tokenized invites)
+  try {
+    const sql = await getDb();
+    if (sql) {
       if (cleanToken) {
-        const lookupRes = await fetch(
-          `${base}?token=eq.${encodeURIComponent(cleanToken)}&select=id,status,expires_at&limit=1`,
-          { headers: sbHeaders }
-        );
-        const rows = lookupRes.ok ? await lookupRes.json() : [];
-        const existing = Array.isArray(rows) ? rows[0] : null;
+        const rows = await sql`
+          SELECT id, status, expires_at
+          FROM guests
+          WHERE token = ${cleanToken}
+          LIMIT 1
+        `;
+        const existing = rows[0] || null;
         if (!existing) {
           return res.status(404).json({ error: "Invalid invitation link." });
         }
         if (existing.status === "yes" || existing.status === "no") {
           return res.status(409).json({ error: "This personal invitation has already been submitted." });
         }
-        if (existing.expires_at && new Date(`${existing.expires_at}T23:59:59`).getTime() < Date.now()) {
+        const expStr = existing.expires_at
+          ? new Date(existing.expires_at).toISOString().slice(0, 10)
+          : "";
+        if (expStr && new Date(`${expStr}T23:59:59`).getTime() < Date.now()) {
           return res.status(410).json({ error: "This personal invitation has expired." });
         }
 
-        await fetch(`${base}?id=eq.${encodeURIComponent(existing.id)}`, {
-          method: "PATCH",
-          headers: sbHeaders,
-          body: JSON.stringify({
-            status: cleanStatus,
-            message: cleanMessage,
-            responded_at: new Date().toISOString(),
-          }),
-        });
+        await sql`
+          UPDATE guests
+          SET status = ${cleanStatus}, message = ${cleanMessage}, responded_at = NOW()
+          WHERE id = ${existing.id}
+        `;
       } else {
+        const id = crypto.randomUUID();
         const fallbackToken = `open-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-        await fetch(base, {
-          method: "POST",
-          headers: sbHeaders,
-          body: JSON.stringify({
-            token: fallbackToken,
-            name: cleanName,
-            status: cleanStatus,
-            message: cleanMessage,
-            responded_at: new Date().toISOString(),
-          }),
-        });
+        await sql`
+          INSERT INTO guests (id, token, name, status, message, responded_at)
+          VALUES (${id}, ${fallbackToken}, ${cleanName}, ${cleanStatus}, ${cleanMessage}, NOW())
+        `;
       }
-    } catch {
-      // Do not block email confirmation if Supabase is temporarily unreachable
     }
+  } catch {
+    // Do not block email confirmation if DB is temporarily unreachable
   }
 
   const statusLabel = cleanStatus === "no" ? "Declines" : "Attending";

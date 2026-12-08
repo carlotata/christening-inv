@@ -1,8 +1,9 @@
 // Vercel Serverless Function — /api/admin (GET, POST, DELETE)
-// PIN-protected Host Dashboard API for managing guests, links, and live RSVP status.
-// Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ADMIN_PIN (default: "1234")
+// PIN-protected Host Dashboard API backed by Neon Postgres (auto-creates table).
+// Env vars: DATABASE_URL (from Vercel Neon Storage), ADMIN_PIN (default: "1234")
 
 const crypto = require("crypto");
+const { getDb } = require("./_db");
 
 function getPin() {
   return (process.env.ADMIN_PIN || "1234").trim();
@@ -18,31 +19,25 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ error: "Invalid host PIN." });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !serviceKey) {
-    return res.status(503).json({
-      error: "Supabase is not configured yet. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel.",
-    });
-  }
-
-  const base = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/guests`;
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    "Content-Type": "application/json",
-  };
-
   try {
-    if (req.method === "GET") {
-      const response = await fetch(`${base}?select=id,token,name,status,message,expires_at,responded_at,created_at&order=created_at.desc&limit=500`, {
-        headers,
+    const sql = await getDb();
+    if (!sql) {
+      return res.status(503).json({
+        error: "Neon database not connected yet. Connect Neon in Vercel -> Storage (sets DATABASE_URL) and redeploy.",
       });
-      if (!response.ok) {
-        return res.status(500).json({ error: "Failed to load guests." });
-      }
-      const guests = await response.json();
-      const list = Array.isArray(guests) ? guests : [];
+    }
+
+    if (req.method === "GET") {
+      const rows = await sql`
+        SELECT id, token, name, status, message, expires_at, responded_at, created_at
+        FROM guests
+        ORDER BY created_at DESC
+        LIMIT 500
+      `;
+      const list = rows.map((g) => ({
+        ...g,
+        expires_at: g.expires_at ? new Date(g.expires_at).toISOString().slice(0, 10) : null,
+      }));
       const stats = {
         total: list.length,
         attending: list.filter((g) => g.status === "yes").length,
@@ -60,25 +55,22 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "Please enter both First and Last Name." });
       }
 
+      const id = crypto.randomUUID();
       const token = generateToken();
-      const payload = {
-        token,
-        name: cleanName,
-        status: "pending",
-        message: "",
-        expires_at: expires_at && /^\d{4}-\d{2}-\d{2}$/.test(expires_at) ? expires_at : null,
-      };
+      const exp = expires_at && /^\d{4}-\d{2}-\d{2}$/.test(expires_at) ? expires_at : null;
 
-      const response = await fetch(base, {
-        method: "POST",
-        headers: { ...headers, Prefer: "return=representation" },
-        body: JSON.stringify(payload),
+      const created = await sql`
+        INSERT INTO guests (id, token, name, status, message, expires_at)
+        VALUES (${id}, ${token}, ${cleanName}, 'pending', '', ${exp})
+        RETURNING id, token, name, status, message, expires_at, responded_at, created_at
+      `;
+      const guest = created[0];
+      return res.status(201).json({
+        guest: {
+          ...guest,
+          expires_at: guest.expires_at ? new Date(guest.expires_at).toISOString().slice(0, 10) : null,
+        },
       });
-      if (!response.ok) {
-        return res.status(500).json({ error: "Failed to create guest invite." });
-      }
-      const created = await response.json();
-      return res.status(201).json({ guest: Array.isArray(created) ? created[0] : created });
     }
 
     if (req.method === "DELETE") {
@@ -86,18 +78,12 @@ module.exports = async function handler(req, res) {
       if (!id) {
         return res.status(400).json({ error: "Missing guest id." });
       }
-      const response = await fetch(`${base}?id=eq.${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers,
-      });
-      if (!response.ok) {
-        return res.status(500).json({ error: "Failed to delete guest." });
-      }
+      await sql`DELETE FROM guests WHERE id = ${id}`;
       return res.status(200).json({ success: true });
     }
 
     return res.status(405).json({ error: "Method not allowed" });
-  } catch {
-    return res.status(500).json({ error: "Unexpected server error." });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Unexpected server error." });
   }
 };
