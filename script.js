@@ -122,36 +122,22 @@ function applyPersonalizedInvite() {
     }
   }
 
-  // Personalize envelope greeting & RSVP form
+  // Personalize envelope greeting & lock RSVP name field
   const guestName = typeof data.name === "string" ? data.name.trim() : "";
-  const seats = Number.isFinite(Number(data.seats)) ? Math.min(Math.max(Math.floor(Number(data.seats)), 1), 10) : 0;
 
   if (guestName) {
     const greetingEl = document.getElementById("env-guest-greeting");
     if (greetingEl) {
-      greetingEl.textContent = seats
-        ? `Especially for ${guestName} · ${seats} ${seats === 1 ? "seat" : "seats"} reserved`
-        : `Especially for ${guestName}`;
+      greetingEl.textContent = `Especially for ${guestName}`;
       greetingEl.hidden = false;
     }
 
     const nameInput = document.getElementById("rsvp-name");
-    if (nameInput && !nameInput.value) {
+    if (nameInput) {
       nameInput.value = guestName;
-    }
-  }
-
-  if (seats) {
-    const guestsSelect = document.getElementById("rsvp-guests");
-    if (guestsSelect) {
-      guestsSelect.innerHTML = "";
-      for (let i = 1; i <= seats; i++) {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = i === 1 ? "1 Guest" : `${i} Guests`;
-        if (i === seats) opt.selected = true;
-        guestsSelect.appendChild(opt);
-      }
+      nameInput.readOnly = true;
+      nameInput.classList.add("is-locked");
+      nameInput.setAttribute("aria-readonly", "true");
     }
   }
 
@@ -726,13 +712,12 @@ function releaseBlessingDove(shell) {
   }
 }
 
-function formatRSVPText(name, attending, guests, message) {
+function formatRSVPText(name, attending, message) {
   const status = attending === "yes" ? "Joyfully Accepts" : "Regretfully Declines";
   const lines = [
     `RSVP for ${CONFIG.babyShortName}'s Christening`,
     `Name: ${name}`,
     `Attending: ${status}`,
-    `Guests: ${guests}`,
   ];
   if (message) lines.push(`Message: ${message}`);
   return lines.join("\n");
@@ -828,7 +813,7 @@ function initRSVPForm() {
         summaryEl.textContent = locked
           ? `Thank you, ${saved.name}! You have reached the maximum of ${MAX_SUBMISSIONS} RSVP submissions on this device. Please message the parents on Facebook for any further changes.`
           : saved.attending === "yes"
-            ? `Thank you, ${saved.name}! Your RSVP (1 guest) has been recorded.`
+            ? `Thank you, ${saved.name}! Your RSVP has been recorded.`
             : `Thank you for letting us know, ${saved.name}. Your response has been recorded.`;
       }
       if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
@@ -935,7 +920,7 @@ function initRSVPForm() {
     if (summaryEl) {
       summaryEl.textContent =
         attending === "yes"
-          ? `We have recorded your RSVP for ${name} (1 guest). We look forward to celebrating with you!`
+          ? `We have recorded your RSVP for ${name}. We look forward to celebrating with you!`
           : `Thank you for letting us know, ${name}. We will keep your warm thoughts in our prayers.`;
     }
 
@@ -943,7 +928,7 @@ function initRSVPForm() {
     updateRetryButton(nextCount);
 
     if (channel === "messenger") {
-      const formatted = formatRSVPText(name, attending, guests, message);
+      const formatted = formatRSVPText(name, attending, message);
       const copied = await copyTextToClipboard(formatted);
       if (copyToast) {
         copyToast.textContent = copied

@@ -67,10 +67,6 @@ function buildEmailHtml({ babyName, name, attending, guests, message }) {
             <td style="padding:10px 0;border-bottom:1px solid #F2EAE0;font-size:13px;color:#767067;width:36%;">Guest Name</td>
             <td style="padding:10px 0;border-bottom:1px solid #F2EAE0;font-size:15px;font-weight:600;color:#2D2A26;">${safeName}</td>
           </tr>
-          <tr>
-            <td style="padding:10px 0;border-bottom:1px solid #F2EAE0;font-size:13px;color:#767067;">Reserved Seat</td>
-            <td style="padding:10px 0;border-bottom:1px solid #F2EAE0;font-size:15px;color:#2D2A26;">${safeGuests} Guest</td>
-          </tr>
         </table>
         ${
           safeMsg

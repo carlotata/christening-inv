@@ -1630,6 +1630,13 @@ body.js-anim.blessing-instant .hero-actions {
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
+.form-field input.is-locked {
+  background: var(--bg-linen);
+  color: var(--dusty-blue-deep);
+  font-weight: 500;
+  cursor: not-allowed;
+}
+
 .form-field input::placeholder,
 .form-field textarea::placeholder {
   color: #6E685F;

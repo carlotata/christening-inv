@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Invite Link Generator — Sofia Isabelle's Christening</title>
+  <title>Personal Invite Link Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -21,16 +21,26 @@
 
     .gen-card {
       width: 100%;
-      max-width: 600px;
+      max-width: 580px;
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
+      outline: 1px solid rgba(197, 160, 89, 0.22);
+      outline-offset: -8px;
       border-radius: var(--radius-card);
-      padding: clamp(1.75rem, 4vw, 2.5rem);
+      padding: clamp(2rem, 4.5vw, 2.75rem);
       box-shadow: var(--shadow-soft);
     }
 
+    .gen-emblem {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 0.65rem;
+      color: var(--gold-deep);
+      display: block;
+    }
+
     .gen-card h1 {
-      font-size: clamp(1.85rem, 4vw, 2.35rem);
+      font-size: clamp(1.9rem, 4vw, 2.4rem);
       text-align: center;
     }
 
@@ -39,28 +49,51 @@
       color: var(--text-secondary);
       font-size: 0.94rem;
       margin-top: 0.4rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.65rem;
     }
 
     .gen-form {
       display: flex;
       flex-direction: column;
-      gap: 1.1rem;
+      gap: 1.15rem;
+    }
+
+    .gen-url-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
     }
 
     .gen-output {
       margin-top: 1.5rem;
-      padding: 1.15rem;
+      padding: 1.25rem;
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
+      border-radius: 12px;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.85rem;
     }
 
     .gen-output[hidden] {
       display: none;
+    }
+
+    .gen-qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+      padding-block: 0.35rem;
+    }
+
+    .gen-qr-box img {
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: #FFFFFF;
+      padding: 8px;
     }
 
     .gen-url {
@@ -81,31 +114,83 @@
       gap: 0.65rem;
     }
 
+    .gen-actions .btn {
+      flex: 1 1 140px;
+    }
+
     .gen-status {
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       color: var(--sage-deep);
       font-weight: 500;
       min-height: 1.2em;
+      text-align: center;
+    }
+
+    .gen-history {
+      margin-top: 1.65rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .gen-history[hidden] {
+      display: none;
+    }
+
+    .gen-history h2 {
+      font-size: 1.25rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .gen-history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .gen-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .gen-history-item small {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
     }
   </style>
 </head>
 <body>
   <main class="gen-page">
     <section class="gen-card">
-      <h1>Personal Invite Link Generator</h1>
-      <p class="gen-sub">
-        Create a unique, personalized christening invitation link for each guest or family.
+      <svg class="gen-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+      </svg>
+      <h1>Personal Invite Generator</h1>
+      <p class="gen-sub" id="gen-subtitle">
+        Create a locked, personalized invitation link &amp; QR code for each guest.
       </p>
 
-      <form id="gen-form" class="gen-form">
+      <form id="gen-form" class="gen-form" novalidate>
         <div class="form-field">
-          <label for="gen-base-url">Invitation Site URL</label>
-          <input type="text" id="gen-base-url" required />
-        </div>
-
-        <div class="form-field">
-          <label for="gen-guest-name">Guest Name (1 Direct Invite)</label>
-          <input type="text" id="gen-guest-name" placeholder="e.g., Clara Mendoza" required />
+          <label for="gen-guest-name">Guest Full Name (First &amp; Last Name)</label>
+          <input
+            type="text"
+            id="gen-guest-name"
+            placeholder="e.g., Clara Mendoza"
+            maxlength="80"
+            required
+          />
+          <span class="field-error" id="gen-name-error" aria-live="polite"></span>
         </div>
 
         <div class="form-field">
@@ -113,19 +198,20 @@
           <input type="date" id="gen-expiry" value="2027-01-31" />
         </div>
 
+        <div class="form-field">
+          <div class="gen-url-toggle">
+            <label for="gen-base-url">Invitation Base URL</label>
+            <button type="button" id="toggle-url-edit" class="link-btn" style="font-size:0.8rem;">Edit URL</button>
+          </div>
+          <input type="text" id="gen-base-url" class="is-locked" readonly required />
+        </div>
+
         <button type="submit" class="btn btn-primary btn-full">Generate Unique Invite Link &amp; QR</button>
       </form>
 
       <div id="gen-output" class="gen-output" hidden>
-        <div style="display:flex; flex-direction:column; align-items:center; gap:0.65rem; padding-block:0.5rem;">
-          <img
-            id="gen-qr-img"
-            src=""
-            alt="Invitation QR Code"
-            width="180"
-            height="180"
-            style="border-radius:10px; border:1px solid var(--border-subtle); background:#fff; padding:8px;"
-          />
+        <div class="gen-qr-box">
+          <img id="gen-qr-img" src="" alt="Invitation QR Code" width="184" height="184" />
           <a id="download-qr-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">
             Open / Save QR Code
           </a>
@@ -133,11 +219,16 @@
         <label for="gen-result-url" style="font-size: 0.84rem; font-weight: 500;">Personalized Link</label>
         <textarea id="gen-result-url" class="gen-url" rows="2" readonly></textarea>
         <div class="gen-actions">
-          <button type="button" id="copy-link-btn" class="btn btn-primary btn-sm">Copy Link</button>
-          <button type="button" id="copy-msg-btn" class="btn btn-outline btn-sm">Copy Invite Message</button>
+          <button type="button" id="copy-msg-btn" class="btn btn-primary btn-sm">Copy Invite Message</button>
+          <button type="button" id="copy-link-btn" class="btn btn-outline btn-sm">Copy Link Only</button>
           <a id="preview-link-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Preview</a>
         </div>
         <p id="gen-status" class="gen-status" aria-live="polite"></p>
+      </div>
+
+      <div id="gen-history" class="gen-history" hidden>
+        <h2>Recently Generated Links</h2>
+        <ul id="gen-history-list" class="gen-history-list"></ul>
       </div>
     </section>
   </main>
@@ -146,17 +237,37 @@
   <script>
     const CFG = window.CONFIG || {};
     if (CFG.theme) document.documentElement.dataset.theme = CFG.theme;
+    if (CFG.babyFullName) {
+      document.title = `Invite Generator — ${CFG.babyFullName}`;
+      document.getElementById("gen-subtitle").textContent =
+        `Create a locked, personalized christening link & QR code for ${CFG.babyFullName}.`;
+    }
+
     const baseInput = document.getElementById("gen-base-url");
+    const toggleUrlBtn = document.getElementById("toggle-url-edit");
+    const nameInput = document.getElementById("gen-guest-name");
+    const nameError = document.getElementById("gen-name-error");
     const expiryInput = document.getElementById("gen-expiry");
-    if (CFG.rsvpDeadlineISO && expiryInput) expiryInput.value = CFG.rsvpDeadlineISO;
     const form = document.getElementById("gen-form");
     const output = document.getElementById("gen-output");
     const resultUrl = document.getElementById("gen-result-url");
     const previewBtn = document.getElementById("preview-link-btn");
     const statusEl = document.getElementById("gen-status");
+    const historyBox = document.getElementById("gen-history");
+    const historyList = document.getElementById("gen-history-list");
 
-    // Default base URL to index.html next to generator.html
+    const HISTORY_KEY = "christening_generated_links_v1";
+
+    if (CFG.rsvpDeadlineISO && expiryInput) expiryInput.value = CFG.rsvpDeadlineISO;
     baseInput.value = new URL("index.html", window.location.href).href;
+
+    toggleUrlBtn.addEventListener("click", () => {
+      const locked = baseInput.readOnly;
+      baseInput.readOnly = !locked;
+      baseInput.classList.toggle("is-locked", !locked);
+      toggleUrlBtn.textContent = locked ? "Lock URL" : "Edit URL";
+      if (locked) baseInput.focus();
+    });
 
     function encodeToken(obj) {
       const json = JSON.stringify(obj);
@@ -168,18 +279,92 @@
       return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function getHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(entry) {
+      try {
+        const list = getHistory().filter(
+          (item) => item.name.toLowerCase() !== entry.name.toLowerCase()
+        );
+        list.unshift(entry);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 12)));
+      } catch {
+        // Ignore storage errors
+      }
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      if (!list.length) {
+        historyBox.hidden = true;
+        return;
+      }
+      historyBox.hidden = false;
+      historyList.innerHTML = list
+        .map(
+          (item, i) => `
+          <li class="gen-history-item">
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <small>${item.exp ? `Expires ${escapeHtml(item.exp)}` : "No expiration"}</small>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm history-copy-btn" data-index="${i}">Copy</button>
+          </li>
+        `
+        )
+        .join("");
+
+      historyList.querySelectorAll(".history-copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = list[Number(btn.dataset.index)];
+          if (!item) return;
+          try {
+            await navigator.clipboard.writeText(item.url);
+            btn.textContent = "Copied!";
+            window.setTimeout(() => (btn.textContent = "Copy"), 1500);
+          } catch {
+            // Fallback
+          }
+        });
+      });
+    }
+
     let lastGuestName = "";
     let lastGeneratedUrl = "";
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const base = baseInput.value.trim();
-      const name = document.getElementById("gen-guest-name").value.trim();
-      const exp = document.getElementById("gen-expiry").value.trim();
+      const name = nameInput.value.trim().replace(/\s+/g, " ");
+      const nameParts = name.split(" ").filter((p) => p.length >= 2);
+      const exp = expiryInput.value.trim();
 
-      if (!base || !name) return;
+      if (!name || nameParts.length < 2) {
+        nameError.textContent = "Please enter both First and Last Name (e.g., Clara Mendoza).";
+        nameInput.focus();
+        return;
+      }
+      nameError.textContent = "";
+      if (!base) return;
 
-      const payload = { name, seats: 1 };
+      const payload = { name };
       if (exp) payload.exp = exp;
 
       const token = encodeToken(payload);
@@ -198,31 +383,36 @@
       resultUrl.value = lastGeneratedUrl;
       previewBtn.href = lastGeneratedUrl;
       output.hidden = false;
-      statusEl.textContent = "Unique link & QR code ready! Share via Facebook or print on cards.";
+      statusEl.textContent = `Personal link & QR ready for ${name}!`;
+
+      saveHistory({ name, exp, url: lastGeneratedUrl });
     });
 
     document.getElementById("copy-link-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
       try {
         await navigator.clipboard.writeText(lastGeneratedUrl);
-        statusEl.textContent = "Link copied to clipboard!";
+        statusEl.textContent = "Personal link copied to clipboard!";
       } catch {
         resultUrl.select();
         document.execCommand("copy");
-        statusEl.textContent = "Link copied!";
+        statusEl.textContent = "Personal link copied!";
       }
     });
 
     document.getElementById("copy-msg-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
-      const msg = `Hi ${lastGuestName}! You're warmly invited to the Christening of Sofia Isabelle Reyes. Here is your personal invitation link:\n${lastGeneratedUrl}`;
+      const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
+      const msg = `Hi ${lastGuestName}! You're warmly invited to the Christening of ${baby}. Here is your personal invitation link:\n${lastGeneratedUrl}`;
       try {
         await navigator.clipboard.writeText(msg);
-        statusEl.textContent = "Ready-to-send Messenger message copied!";
+        statusEl.textContent = "Ready-to-send invite message copied!";
       } catch {
         statusEl.textContent = "Could not access clipboard automatically—copy the link above.";
       }
     });
+
+    renderHistory();
   </script>
 </body>
 </html>
