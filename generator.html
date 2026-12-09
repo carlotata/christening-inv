@@ -644,16 +644,68 @@
       }
     }
 
-    .dash-filter-select {
+    .filter-dropdown {
+      position: relative;
       width: 100%;
+    }
+
+    .filter-dropdown-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       padding: 0.65rem 0.9rem;
+      min-height: 44px;
       border: 1px solid rgba(140, 107, 45, 0.28);
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       background: var(--bg-cream);
       color: var(--text-primary);
       font-family: var(--font-body);
       font-size: 0.92rem;
       cursor: pointer;
+    }
+
+    .filter-dropdown-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-soft);
+      padding: 0.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      z-index: 40;
+    }
+
+    .filter-dropdown-list[hidden] {
+      display: none;
+    }
+
+    .filter-option {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-control);
+      padding: 0.58rem 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .filter-option:hover {
+      background: var(--bg-cream);
+    }
+
+    .filter-option.is-active {
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+      font-weight: 600;
     }
 
     .pagination-bar {
@@ -1026,12 +1078,24 @@
           placeholder="Search guest by name..."
           aria-label="Search guest by name"
         />
-        <select id="dash-filter-select" class="dash-filter-select" aria-label="Filter guests by status">
-          <option value="all">Filter: All Guests</option>
-          <option value="yes">Filter: Attending</option>
-          <option value="no">Filter: Declined</option>
-          <option value="pending">Filter: Pending</option>
-        </select>
+        <div class="filter-dropdown">
+          <button
+            type="button"
+            id="filter-dropdown-btn"
+            class="filter-dropdown-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            <span id="filter-dropdown-label">Filter: All Guests</span>
+            <span aria-hidden="true">&#9662;</span>
+          </button>
+          <div id="filter-dropdown-list" class="filter-dropdown-list" role="listbox" hidden>
+            <button type="button" class="filter-option is-active" data-value="all" data-label="Filter: All Guests">All Guests</button>
+            <button type="button" class="filter-option" data-value="yes" data-label="Filter: Attending">Attending</button>
+            <button type="button" class="filter-option" data-value="no" data-label="Filter: Declined">Declined</button>
+            <button type="button" class="filter-option" data-value="pending" data-label="Filter: Pending">Pending</button>
+          </div>
+        </div>
       </div>
 
       <ul id="guest-list" class="guest-list"></ul>
@@ -1720,11 +1784,33 @@
       renderGuests();
     });
 
-    document.getElementById("dash-filter-select").addEventListener("change", (e) => {
-      activeFilter = e.target.value || "all";
-      currentPage = 1;
-      renderGuests();
+    const filterBtn = document.getElementById("filter-dropdown-btn");
+    const filterList = document.getElementById("filter-dropdown-list");
+    const filterLabel = document.getElementById("filter-dropdown-label");
+    const closeFilterMenu = () => {
+      if (!filterList || !filterBtn) return;
+      filterList.hidden = true;
+      filterBtn.setAttribute("aria-expanded", "false");
+    };
+    filterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const opening = filterList.hidden;
+      filterList.hidden = !opening;
+      filterBtn.setAttribute("aria-expanded", String(opening));
     });
+    filterList.querySelectorAll(".filter-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        activeFilter = opt.dataset.value || "all";
+        currentPage = 1;
+        filterLabel.textContent = opt.dataset.label || "Filter: All Guests";
+        filterList.querySelectorAll(".filter-option").forEach((o) => {
+          o.classList.toggle("is-active", o === opt);
+        });
+        closeFilterMenu();
+        renderGuests();
+      });
+    });
+    document.addEventListener("click", closeFilterMenu);
 
     const actionsMenuBtn = document.getElementById("actions-menu-btn");
     const actionsMenuList = document.getElementById("actions-menu-list");
