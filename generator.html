@@ -76,7 +76,7 @@
 
     @media (min-width: 680px) {
       .stats-row {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }
 
@@ -407,7 +407,7 @@
 
       .guest-controls-right {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         width: 100%;
       }
 
@@ -500,10 +500,6 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-      }
-
-      .stats-row .stat-box:last-child {
-        grid-column: 1 / -1;
       }
     }
 
@@ -782,10 +778,6 @@
           <span class="stat-num" id="stat-pending">0</span>
           <span class="stat-label">Pending</span>
         </div>
-        <div class="stat-box">
-          <span class="stat-num" id="stat-checked">0</span>
-          <span class="stat-label">Checked In</span>
-        </div>
       </div>
 
       <form id="gen-form" class="gen-form" novalidate>
@@ -830,6 +822,10 @@
       </div>
 
       <div id="gen-output" class="gen-output" hidden>
+        <div class="bulk-header">
+          <strong style="font-family:var(--font-display);font-size:1.2rem;" id="gen-output-title">Personal Invite &amp; QR</strong>
+          <button type="button" id="close-qr-btn" class="bulk-close-btn" aria-label="Close QR card">&times;</button>
+        </div>
         <div class="gen-qr-box">
           <img id="gen-qr-img" src="" alt="Invitation QR Code" width="180" height="180" />
           <a id="download-qr-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">
@@ -891,7 +887,6 @@
           <option value="yes">Filter: Attending</option>
           <option value="no">Filter: Declined</option>
           <option value="pending">Filter: Pending</option>
-          <option value="checked">Filter: Checked In</option>
         </select>
       </div>
 
@@ -1080,7 +1075,6 @@
       document.getElementById("stat-yes").textContent = String(stats.attending);
       document.getElementById("stat-no").textContent = String(stats.declined);
       document.getElementById("stat-pending").textContent = String(stats.pending);
-      document.getElementById("stat-checked").textContent = String(stats.checkedIn || 0);
 
       renderGuests();
       return true;
@@ -1138,7 +1132,6 @@
                     <span class="guest-name">${escapeHtml(g.name)}</span>
                     <div class="guest-badges">
                       <span class="status-pill ${pillClass}">${pillText}</span>
-                      ${g.checked_in ? `<span class="status-pill status-yes">&#10003; Arrived</span>` : ""}
                     </div>
                   </div>
                   <p class="guest-meta">
@@ -1164,14 +1157,6 @@
                   </div>
                 </div>
                 <div class="guest-controls-right">
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm checkin-btn${g.checked_in ? " is-checked" : ""}"
-                    data-id="${escapeHtml(g.id)}"
-                    data-checked="${g.checked_in ? "true" : "false"}"
-                  >
-                    ${g.checked_in ? "Arrived" : "Check In"}
-                  </button>
                   <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
                   <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
                 </div>
@@ -1307,6 +1292,10 @@
 
     document.getElementById("close-bulk-btn").addEventListener("click", () => {
       bulkBox.hidden = true;
+    });
+
+    document.getElementById("close-qr-btn").addEventListener("click", () => {
+      output.hidden = true;
     });
 
     document.getElementById("page-prev-btn").addEventListener("click", () => {
@@ -1450,12 +1439,11 @@
     });
 
     document.getElementById("export-csv-btn").addEventListener("click", () => {
-      const rows = [["Name", "Status", "Checked In", "Wish Public", "Message", "Expires At", "Responded At", "Invite Link"]];
+      const rows = [["Name", "Status", "Wish Public", "Message", "Expires At", "Responded At", "Invite Link"]];
       currentGuests.forEach((g) => {
         rows.push([
           g.name || "",
           g.status === "yes" ? "Attending" : g.status === "no" ? "Declined" : "Pending",
-          g.checked_in ? "Yes" : "No",
           g.is_public ? "Yes" : "No",
           g.message || "",
           g.expires_at || "",
