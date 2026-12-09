@@ -1658,7 +1658,7 @@
       guestListEl.querySelectorAll(".row-copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
-          const msg = `Hi ${btn.dataset.name}! You're warmly invited to the Christening of ${baby}. Here is your personal invitation link:\n${btn.dataset.url}`;
+          const msg = `Hi ${btn.dataset.name}!\n\nYou're warmly invited to the Christening of ${baby}.\n\nHere is your personal invitation link:\n${btn.dataset.url}`;
           try {
             await navigator.clipboard.writeText(msg);
             btn.textContent = "Copied!";
@@ -1894,7 +1894,7 @@
     document.getElementById("copy-msg-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
       const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
-      const msg = `Hi ${lastGuestName}! You're warmly invited to the Christening of ${baby}. Here is your personal invitation link:\n${lastGeneratedUrl}`;
+      const msg = `Hi ${lastGuestName}!\n\nYou're warmly invited to the Christening of ${baby}.\n\nHere is your personal invitation link:\n${lastGeneratedUrl}`;
       try {
         await navigator.clipboard.writeText(msg);
         statusEl.textContent = "Ready-to-send invite message copied!";
