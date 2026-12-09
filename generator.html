@@ -391,33 +391,74 @@
       }
 
       .guest-card-footer {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
       }
 
-      .guest-controls-left,
-      .guest-controls-right {
-        display: contents;
-      }
-
-      .guest-card-footer .status-select,
-      .guest-card-footer .btn {
+      .guest-controls-left {
         width: 100%;
+      }
+
+      .guest-controls-left .status-segment {
+        width: 100%;
+      }
+
+      .guest-controls-right {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .guest-controls-right .btn {
+        width: 100%;
+        padding-inline: 0.5rem;
         justify-content: center;
       }
     }
 
-    .status-select {
-      padding: 0.45rem 0.65rem;
-      min-height: 40px;
-      border-radius: 999px;
-      border: 1px solid rgba(140, 107, 45, 0.35);
-      background: var(--bg-ivory);
-      color: var(--text-primary);
+    .status-segment {
+      display: inline-grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .status-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
       font-family: var(--font-body);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 500;
+      padding: 0.42rem 0.65rem;
+      min-height: 36px;
+      border-radius: var(--radius-pill);
       cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .status-seg-btn.is-active[data-status="pending"] {
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      font-weight: 600;
+    }
+
+    .status-seg-btn.is-active[data-status="yes"] {
+      background: var(--sage-deep);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .status-seg-btn.is-active[data-status="no"] {
+      background: var(--dusty-blue-deep);
+      color: #FFFFFF;
+      font-weight: 600;
     }
 
     .checkin-btn.is-checked {
@@ -1001,21 +1042,21 @@
               }
               <div class="guest-card-footer">
                 <div class="guest-controls-left">
-                  <select class="status-select row-status-select" data-id="${escapeHtml(g.id)}" aria-label="Status for ${escapeHtml(g.name)}">
-                    <option value="pending" ${g.status === "pending" ? "selected" : ""}>Pending</option>
-                    <option value="yes" ${g.status === "yes" ? "selected" : ""}>Attending</option>
-                    <option value="no" ${g.status === "no" ? "selected" : ""}>Declined</option>
-                  </select>
+                  <div class="status-segment" role="group" aria-label="Status for ${escapeHtml(g.name)}">
+                    <button type="button" class="status-seg-btn${g.status === "pending" ? " is-active" : ""}" data-id="${escapeHtml(g.id)}" data-status="pending">Pending</button>
+                    <button type="button" class="status-seg-btn${g.status === "yes" ? " is-active" : ""}" data-id="${escapeHtml(g.id)}" data-status="yes">Attending</button>
+                    <button type="button" class="status-seg-btn${g.status === "no" ? " is-active" : ""}" data-id="${escapeHtml(g.id)}" data-status="no">Declined</button>
+                  </div>
+                </div>
+                <div class="guest-controls-right">
                   <button
                     type="button"
                     class="btn btn-outline btn-sm checkin-btn${g.checked_in ? " is-checked" : ""}"
                     data-id="${escapeHtml(g.id)}"
                     data-checked="${g.checked_in ? "true" : "false"}"
                   >
-                    ${g.checked_in ? "Checked In" : "Check In"}
+                    ${g.checked_in ? "Arrived" : "Check In"}
                   </button>
-                </div>
-                <div class="guest-controls-right">
                   <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
                   <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
                 </div>
@@ -1025,9 +1066,10 @@
         })
         .join("");
 
-      guestListEl.querySelectorAll(".row-status-select").forEach((sel) => {
-        sel.addEventListener("change", () => {
-          patchGuest({ id: sel.dataset.id, status: sel.value });
+      guestListEl.querySelectorAll(".status-seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("is-active")) return;
+          patchGuest({ id: btn.dataset.id, status: btn.dataset.status });
         });
       });
 
