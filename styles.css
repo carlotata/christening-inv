@@ -1874,7 +1874,7 @@ body.js-anim.blessing-instant .hero-actions {
 .wish-filter {
   padding: 0.55rem 1.15rem;
   min-height: 44px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-subtle);
   background: var(--bg-cream);
   color: var(--text-secondary);
@@ -1919,7 +1919,7 @@ body.js-anim.blessing-instant .hero-actions {
 .wish-filter {
   padding: 0.55rem 1.15rem;
   min-height: 44px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-subtle);
   background: var(--bg-cream);
   color: var(--text-secondary);
