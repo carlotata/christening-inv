@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/styles/index.css" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     .dash-page {
@@ -715,36 +715,28 @@
       background-color: #822E2E;
     }
 
-    /* Custom Pastel Flatpickr Calendar Theme */
-    .flatpickr-calendar {
+    /* Custom Pastel Vanilla Calendar Pro Theme */
+    .vc {
       background: var(--bg-ivory) !important;
       border: 1px solid var(--border-subtle) !important;
       border-radius: 14px !important;
       box-shadow: var(--shadow-soft) !important;
       font-family: var(--font-body) !important;
+      z-index: 1000 !important;
     }
 
-    .flatpickr-months .flatpickr-month,
-    .flatpickr-weekdays,
-    span.flatpickr-weekday {
-      background: var(--bg-cream) !important;
-      color: var(--text-primary) !important;
-    }
-
-    .flatpickr-day.selected,
-    .flatpickr-day.selected:hover {
-      background: var(--sage-deep) !important;
-      border-color: var(--sage-deep) !important;
+    .vc-date__btn[data-vc-date-selected] {
+      background-color: var(--sage-deep) !important;
       color: #FFFFFF !important;
     }
 
-    .flatpickr-day.today {
-      border-color: var(--gold) !important;
+    .vc-date__btn[data-vc-date-today] {
+      border: 1px solid var(--gold) !important;
+      color: var(--gold-deep) !important;
     }
 
-    .flatpickr-day:hover {
-      background: var(--sage-soft) !important;
-      border-color: var(--sage-soft) !important;
+    .vc-date__btn:hover:not([disabled]) {
+      background-color: var(--sage-soft) !important;
     }
 
     #gen-expiry {
@@ -1038,7 +1030,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/index.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="config.js"></script>
   <script>
@@ -1057,13 +1049,21 @@
     if (expiryEl) {
       expiryEl.value = defaultExp;
       window.addEventListener("DOMContentLoaded", () => {
-        if (typeof window.flatpickr === "function") {
-          window.flatpickr(expiryEl, {
-            dateFormat: "Y-m-d",
-            minDate: "today",
-            defaultDate: defaultExp || null,
-            disableMobile: true,
+        const VC = window.VanillaCalendarPro?.Calendar;
+        if (typeof VC === "function") {
+          const cal = new VC(expiryEl, {
+            inputMode: true,
+            selectedTheme: "light",
+            dateMin: todayISO,
+            selectedDates: defaultExp ? [defaultExp] : [],
+            onChangeToInput(self) {
+              if (!self.context.inputElement) return;
+              const picked = self.context.selectedDates[0] || "";
+              self.context.inputElement.value = picked;
+              if (picked) self.hide();
+            },
           });
+          cal.init();
         }
       });
     }
