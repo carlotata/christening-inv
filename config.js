@@ -27,7 +27,7 @@ window.CONFIG = {
   parentsNames: "Marco & Elena Reyes",
   rsvpEmail: "carlotaviso040@gmail.com",
   facebookUrl: "https://www.facebook.com/tooth.less.380743",
-  rsvpDeadlineISO: "2027-01-31",
+  rsvpDeadlineISO: "2026-12-20",
   rsvpDeadlineText: "Kindly respond on or before January 31, 2027",
   hashtag: "#SofiasBlessedDay",
 
