@@ -117,7 +117,7 @@
     .stat-box {
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      border-radius: var(--radius-card);
       padding: 0.95rem 0.65rem;
       text-align: center;
     }
@@ -313,15 +313,16 @@
       margin-bottom: 1.15rem;
     }
 
-    .dash-search {
+    .dash-search,
+    .dash-filter-select {
       width: 100%;
       padding: 0.65rem 0.9rem;
       border: 1px solid rgba(140, 107, 45, 0.28);
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       background: var(--bg-cream);
       color: var(--text-primary);
       font-family: var(--font-body);
-      font-size: 0.94rem;
+      font-size: 0.92rem;
     }
 
     .dash-filters {
@@ -346,8 +347,8 @@
       padding: 1.1rem 1.2rem;
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      box-shadow: 0 4px 14px -8px rgba(45, 42, 38, 0.1);
+      border-radius: var(--radius-card);
+      box-shadow: 0 4px 14px -8px rgba(45, 42, 38, 0.08);
     }
 
     .guest-row.is-busy {
@@ -484,7 +485,7 @@
       display: inline-grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       padding: 3px;
-      border-radius: var(--radius-pill);
+      border-radius: var(--radius-control);
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
       gap: 2px;
@@ -499,7 +500,7 @@
       font-weight: 500;
       padding: 0.42rem 0.65rem;
       min-height: 36px;
-      border-radius: var(--radius-pill);
+      border-radius: 3px;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 0.2s ease, color 0.2s ease;
@@ -1373,7 +1374,8 @@
       if (showSkeleton && !dashShell.hidden) {
         renderSkeletons();
       }
-      const res = await fetch("/api/admin", {
+      const res = await fetch(`/api/admin?t=${Date.now()}`, {
+        cache: "no-store",
         headers: { "x-admin-pin": activePin },
       });
 
@@ -1765,7 +1767,7 @@
       refreshBtn.disabled = true;
       refreshBtn.classList.add("is-spinning");
       try {
-        await loadDashboard();
+        await loadDashboard(true);
       } finally {
         window.setTimeout(() => {
           refreshBtn.classList.remove("is-spinning");
