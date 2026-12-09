@@ -33,7 +33,8 @@ function formatGuestRow(g) {
 module.exports = async function handler(req, res) {
   if (String(process.env.DASHBOARD_DISABLED || "").toLowerCase() === "true") {
     return res.status(403).json({
-      error: "Host Dashboard is currently disabled. Set DASHBOARD_DISABLED=false in Vercel to re-enable it.",
+      disabled: true,
+      error: "Thank you for celebrating with us! This Host Dashboard has been archived. Please contact the developer if you need access.",
     });
   }
 

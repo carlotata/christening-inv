@@ -37,11 +37,44 @@
     }
 
     .pin-gate[hidden],
+    .disabled-gate[hidden],
     .dash-shell[hidden],
     .gen-output[hidden],
-    .bulk-box[hidden],
-    .print-qr-sheet {
+    .bulk-box[hidden] {
       display: none;
+    }
+
+    .pin-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pin-input-wrap input {
+      padding-right: 2.75rem;
+    }
+
+    .pin-eye-btn {
+      position: absolute;
+      right: 0.45rem;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .pin-eye-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .pin-eye-btn svg {
+      width: 18px;
+      height: 18px;
     }
 
     .dash-emblem {
@@ -732,6 +765,17 @@
 </head>
 <body>
   <main class="dash-page">
+    <!-- Archived / Disabled Gate -->
+    <section id="disabled-gate" class="dash-card pin-gate disabled-gate" hidden>
+      <svg class="dash-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+      </svg>
+      <h1>Thank You for Celebrating With Us</h1>
+      <p id="disabled-message" class="dash-sub" style="margin-top:0.75rem;">
+        This Host Dashboard has been archived. Please contact the developer if you need access or a copy of your guest list.
+      </p>
+    </section>
+
     <!-- PIN Gate -->
     <section id="pin-gate" class="dash-card pin-gate">
       <svg class="dash-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -742,7 +786,18 @@
       <form id="pin-form" class="gen-form" style="border:none;padding-bottom:0;">
         <div class="form-field">
           <label for="pin-input" style="text-align:left;">Host PIN</label>
-          <input type="password" id="pin-input" placeholder="Enter PIN" required autocomplete="current-password" />
+          <div class="pin-input-wrap">
+            <input type="password" id="pin-input" placeholder="Enter PIN" required autocomplete="current-password" />
+            <button type="button" id="toggle-pin-eye" class="pin-eye-btn" aria-label="Show PIN" aria-pressed="false">
+              <svg id="eye-icon-show" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" stroke="currentColor" stroke-width="1.6" />
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <svg id="eye-icon-hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="display:none;">
+                <path d="M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5M9.9 5.2A10.4 10.4 0 0 1 12 5c6.2 0 10 7 10 7a17.7 17.7 0 0 1-3.3 4.2M6.2 6.2C3.7 8.1 2 12 2 12s3.8 7 10 7c1.6 0 3-.4 4.2-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
           <span class="field-error" id="pin-error" aria-live="polite" style="text-align:left;"></span>
         </div>
         <button type="submit" class="btn btn-primary btn-full">Unlock Dashboard</button>
@@ -931,8 +986,32 @@
     }
 
     const PIN_KEY = "christening_host_pin_v1";
+    const disabledGate = document.getElementById("disabled-gate");
+    const disabledMsg = document.getElementById("disabled-message");
     const pinGate = document.getElementById("pin-gate");
     const dashShell = document.getElementById("dash-shell");
+
+    function showDisabledGate(msg) {
+      sessionStorage.removeItem(PIN_KEY);
+      activePin = "";
+      pinInput.value = "";
+      pinGate.hidden = true;
+      dashShell.hidden = true;
+      if (disabledMsg && msg) disabledMsg.textContent = msg;
+      disabledGate.hidden = false;
+    }
+
+    const eyeBtn = document.getElementById("toggle-pin-eye");
+    const eyeShow = document.getElementById("eye-icon-show");
+    const eyeHide = document.getElementById("eye-icon-hide");
+    eyeBtn?.addEventListener("click", () => {
+      const showing = pinInput.type === "text";
+      pinInput.type = showing ? "password" : "text";
+      eyeBtn.setAttribute("aria-pressed", String(!showing));
+      eyeBtn.setAttribute("aria-label", showing ? "Show PIN" : "Hide PIN");
+      if (eyeShow) eyeShow.style.display = showing ? "" : "none";
+      if (eyeHide) eyeHide.style.display = showing ? "none" : "";
+    });
     const pinForm = document.getElementById("pin-form");
     const pinInput = document.getElementById("pin-input");
     const pinError = document.getElementById("pin-error");
@@ -1146,6 +1225,14 @@
       const res = await fetch("/api/admin", {
         headers: { "x-admin-pin": activePin },
       });
+
+      if (res.status === 403) {
+        const info = await res.json().catch(() => ({}));
+        if (info.disabled) {
+          showDisabledGate(info.error);
+          return false;
+        }
+      }
 
       if (res.status === 401) {
         sessionStorage.removeItem(PIN_KEY);
@@ -1626,6 +1713,16 @@
       loadDashboard().then((ok) => {
         if (ok) resetIdleTimer();
       });
+    } else {
+      // Check immediately if dashboard is archived/disabled so PIN gate isn't shown
+      fetch("/api/admin")
+        .then(async (res) => {
+          if (res.status === 403) {
+            const info = await res.json().catch(() => ({}));
+            if (info.disabled) showDisabledGate(info.error);
+          }
+        })
+        .catch(() => {});
     }
   </script>
 </body>
