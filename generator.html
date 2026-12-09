@@ -252,6 +252,8 @@
       display: grid;
       place-items: center;
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
       transition: color 0.2s ease, transform 0.2s ease;
     }
 
@@ -1727,6 +1729,7 @@
 
     const refreshBtn = document.getElementById("refresh-btn");
     refreshBtn.addEventListener("click", async () => {
+      refreshBtn.blur();
       if (refreshBtn.disabled) return;
       refreshBtn.disabled = true;
       refreshBtn.classList.add("is-spinning");
