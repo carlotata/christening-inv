@@ -1617,6 +1617,8 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .form-field input[type="text"],
+.form-field input[type="date"],
+.form-field input[type="password"],
 .form-field select,
 .form-field textarea {
   width: 100%;
@@ -1965,11 +1967,15 @@ body.js-anim.blessing-instant .hero-actions {
 
 .wish-author {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem 0.75rem;
   font-size: 0.86rem;
   color: var(--text-secondary);
+}
+
+.wish-author strong {
   overflow-wrap: anywhere;
 }
 
@@ -1977,6 +1983,7 @@ body.js-anim.blessing-instant .hero-actions {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .wish-remove-btn {
@@ -1990,6 +1997,8 @@ body.js-anim.blessing-instant .hero-actions {
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .wish-filter:active,
@@ -2003,12 +2012,14 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .wish-tag {
-  padding: 0.18rem 0.65rem;
+  padding: 0.22rem 0.7rem;
   border-radius: var(--radius-pill);
   background: var(--dusty-blue-soft);
   color: var(--dusty-blue-deep);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
