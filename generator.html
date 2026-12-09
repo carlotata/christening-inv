@@ -11,6 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     .dash-page {
@@ -714,9 +715,39 @@
       background-color: #822E2E;
     }
 
-    /* Polished Date Input (Future Dates Only) */
+    /* Custom Pastel Flatpickr Calendar Theme */
+    .flatpickr-calendar {
+      background: var(--bg-ivory) !important;
+      border: 1px solid var(--border-subtle) !important;
+      border-radius: 14px !important;
+      box-shadow: var(--shadow-soft) !important;
+      font-family: var(--font-body) !important;
+    }
+
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-weekdays,
+    span.flatpickr-weekday {
+      background: var(--bg-cream) !important;
+      color: var(--text-primary) !important;
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.selected:hover {
+      background: var(--sage-deep) !important;
+      border-color: var(--sage-deep) !important;
+      color: #FFFFFF !important;
+    }
+
+    .flatpickr-day.today {
+      border-color: var(--gold) !important;
+    }
+
+    .flatpickr-day:hover {
+      background: var(--sage-soft) !important;
+      border-color: var(--sage-soft) !important;
+    }
+
     #gen-expiry {
-      color-scheme: light;
       cursor: pointer;
     }
 
@@ -883,7 +914,7 @@
           </div>
           <div class="form-field">
             <label for="gen-expiry">Link Expiration (Optional)</label>
-            <input type="date" id="gen-expiry" value="2027-01-31" />
+            <input type="text" id="gen-expiry" placeholder="Select future date..." readonly />
           </div>
         </div>
         <button type="submit" id="gen-submit-btn" class="btn btn-primary btn-full">
@@ -1007,6 +1038,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="config.js"></script>
   <script>
@@ -1021,13 +1053,19 @@
       .toISOString()
       .slice(0, 10);
     const expiryEl = document.getElementById("gen-expiry");
+    const defaultExp = CFG.rsvpDeadlineISO && CFG.rsvpDeadlineISO >= todayISO ? CFG.rsvpDeadlineISO : "";
     if (expiryEl) {
-      expiryEl.min = todayISO;
-      if (CFG.rsvpDeadlineISO && CFG.rsvpDeadlineISO >= todayISO) {
-        expiryEl.value = CFG.rsvpDeadlineISO;
-      } else {
-        expiryEl.value = "";
-      }
+      expiryEl.value = defaultExp;
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.flatpickr === "function") {
+          window.flatpickr(expiryEl, {
+            dateFormat: "Y-m-d",
+            minDate: "today",
+            defaultDate: defaultExp || null,
+            disableMobile: true,
+          });
+        }
+      });
     }
 
     const PIN_KEY = "christening_host_pin_v1";
@@ -1383,9 +1421,6 @@
                 <div class="guest-title-group">
                   <div class="guest-name-line">
                     <span class="guest-name">${escapeHtml(g.name)}</span>
-                    <div class="guest-badges">
-                      <span class="status-pill ${pillClass}">${pillText}</span>
-                    </div>
                   </div>
                   <p class="guest-meta">
                     ${g.expires_at ? `Expires ${escapeHtml(g.expires_at)}` : "No expiration"}
