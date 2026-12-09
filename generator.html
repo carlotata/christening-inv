@@ -1046,6 +1046,7 @@
       .slice(0, 10);
     const expiryEl = document.getElementById("gen-expiry");
     const defaultExp = CFG.rsvpDeadlineISO && CFG.rsvpDeadlineISO >= todayISO ? CFG.rsvpDeadlineISO : "";
+    let confirmedExp = defaultExp;
     if (expiryEl) {
       expiryEl.value = defaultExp;
       window.addEventListener("DOMContentLoaded", () => {
@@ -1056,11 +1057,28 @@
             selectedTheme: "light",
             dateMin: todayISO,
             selectedDates: defaultExp ? [defaultExp] : [],
-            onChangeToInput(self) {
+            async onChangeToInput(self) {
               if (!self.context.inputElement) return;
               const picked = self.context.selectedDates[0] || "";
-              self.context.inputElement.value = picked;
-              if (picked) self.hide();
+              if (picked === confirmedExp) {
+                self.hide();
+                return;
+              }
+              self.hide();
+              const ok = await askConfirm({
+                title: picked ? "Set Link Expiration?" : "Remove Link Expiration?",
+                message: picked
+                  ? `Set link expiration to ${picked} for new personal invites?`
+                  : "Remove the expiration date so new invites never expire?",
+                confirmLabel: "Confirm",
+              });
+              if (ok) {
+                confirmedExp = picked;
+                self.context.inputElement.value = picked;
+              } else {
+                self.context.inputElement.value = confirmedExp;
+                self.set({ selectedDates: confirmedExp ? [confirmedExp] : [] });
+              }
             },
           });
           cal.init();
