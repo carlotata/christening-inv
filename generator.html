@@ -326,6 +326,11 @@
       box-shadow: 0 4px 14px -8px rgba(45, 42, 38, 0.1);
     }
 
+    .guest-row.is-busy {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
     .guest-card-top {
       display: flex;
       justify-content: space-between;
@@ -1248,16 +1253,21 @@
       });
     }
 
-    async function patchGuest(payload) {
-      await fetch("/api/admin", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-pin": activePin,
-        },
-        body: JSON.stringify(payload),
-      });
-      await loadDashboard();
+    async function patchGuest(payload, rowEl) {
+      if (rowEl) rowEl.classList.add("is-busy");
+      try {
+        await fetch("/api/admin", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-pin": activePin,
+          },
+          body: JSON.stringify(payload),
+        });
+        await loadDashboard();
+      } finally {
+        if (rowEl) rowEl.classList.remove("is-busy");
+      }
     }
 
     function renderSkeletons() {
@@ -1470,11 +1480,17 @@
             danger: true,
           });
           if (!ok) return;
-          await fetch(`/api/admin?id=${encodeURIComponent(btn.dataset.id)}`, {
-            method: "DELETE",
-            headers: { "x-admin-pin": activePin },
-          });
-          loadDashboard();
+          const rowEl = btn.closest(".guest-row");
+          if (rowEl) rowEl.classList.add("is-busy");
+          try {
+            await fetch(`/api/admin?id=${encodeURIComponent(btn.dataset.id)}`, {
+              method: "DELETE",
+              headers: { "x-admin-pin": activePin },
+            });
+            await loadDashboard();
+          } finally {
+            if (rowEl) rowEl.classList.remove("is-busy");
+          }
         });
       });
     }
@@ -1656,11 +1672,16 @@
 
     const refreshBtn = document.getElementById("refresh-btn");
     refreshBtn.addEventListener("click", async () => {
+      if (refreshBtn.disabled) return;
+      refreshBtn.disabled = true;
       refreshBtn.classList.add("is-spinning");
       try {
         await loadDashboard();
       } finally {
-        window.setTimeout(() => refreshBtn.classList.remove("is-spinning"), 400);
+        window.setTimeout(() => {
+          refreshBtn.classList.remove("is-spinning");
+          refreshBtn.disabled = false;
+        }, 400);
       }
     });
 
