@@ -1586,7 +1586,7 @@
                   </div>
                 </div>
                 <div class="guest-controls-right">
-                  <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
+                  <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">Copy Message</button>
                   <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
                 </div>
               </div>
@@ -1631,10 +1631,12 @@
 
       guestListEl.querySelectorAll(".row-copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
+          const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
+          const msg = `Hi ${btn.dataset.name}! You're warmly invited to the Christening of ${baby}. Here is your personal invitation link:\n${btn.dataset.url}`;
           try {
-            await navigator.clipboard.writeText(btn.dataset.url);
+            await navigator.clipboard.writeText(msg);
             btn.textContent = "Copied!";
-            window.setTimeout(() => (btn.textContent = "Copy Link"), 1500);
+            window.setTimeout(() => (btn.textContent = "Copy Message"), 1500);
           } catch {}
         });
       });
