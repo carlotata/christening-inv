@@ -188,7 +188,7 @@
 
     .guest-list-header {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: space-between;
       align-items: center;
       gap: 0.75rem;
@@ -196,7 +196,13 @@
     }
 
     .guest-list-header h2 {
-      font-size: 1.55rem;
+      font-size: clamp(1.25rem, 4.5vw, 1.55rem);
+      min-width: 0;
+    }
+
+    .actions-menu {
+      position: relative;
+      flex-shrink: 0;
     }
 
     .guest-list-actions {
