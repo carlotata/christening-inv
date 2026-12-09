@@ -279,23 +279,31 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.9rem;
     }
 
     .guest-row {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
       gap: 0.75rem;
-      padding: 0.95rem 1rem;
-      background: var(--bg-cream);
+      padding: 1.1rem 1.2rem;
+      background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px -8px rgba(45, 42, 38, 0.1);
     }
 
-    .guest-info {
-      flex: 1 1 220px;
+    .guest-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .guest-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
       min-width: 0;
     }
 
@@ -306,32 +314,65 @@
       gap: 0.45rem;
     }
 
-    .guest-info strong {
-      font-size: 0.98rem;
+    .guest-name {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 600;
       color: var(--text-primary);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .guest-badges {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .guest-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .guest-wish-box {
+      padding: 0.75rem 0.95rem;
+      background: var(--bg-cream);
+      border-radius: 10px;
+      border: 1px solid rgba(140, 107, 45, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
 
     .guest-msg {
       font-family: var(--font-display);
       font-style: italic;
-      font-size: 1.04rem;
-      color: var(--text-secondary);
-      margin-top: 0.25rem;
+      font-size: 1.08rem;
+      color: var(--text-primary);
       overflow-wrap: anywhere;
+      flex: 1 1 180px;
     }
 
     .guest-msg.is-hidden-wish {
-      opacity: 0.55;
+      opacity: 0.5;
       text-decoration: line-through;
     }
 
-    .guest-meta {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-top: 0.2rem;
+    .guest-card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
     }
 
-    .guest-controls {
+    .guest-controls-left,
+    .guest-controls-right {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -339,27 +380,28 @@
     }
 
     @media (max-width: 560px) {
-      .guest-list-actions,
       .gen-actions {
         flex-direction: column;
         width: 100%;
       }
 
-      .guest-list-actions .btn,
       .gen-actions .btn {
         width: 100%;
         flex: none;
       }
 
-      .guest-controls {
+      .guest-card-footer {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
       }
 
-      .guest-controls .status-select,
-      .guest-controls .btn,
-      .guest-controls .wish-remove-btn {
+      .guest-controls-left,
+      .guest-controls-right {
+        display: contents;
+      }
+
+      .guest-card-footer .status-select,
+      .guest-card-footer .btn {
         width: 100%;
         justify-content: center;
       }
@@ -928,44 +970,55 @@
         .map((g) => {
           const url = buildPersonalUrl(g.token);
           const hasMsg = Boolean(g.message && g.message.trim());
+          const pillClass =
+            g.status === "yes" ? "status-yes" : g.status === "no" ? "status-no" : "status-pending";
+          const pillText =
+            g.status === "yes" ? "Attending" : g.status === "no" ? "Declined" : "Pending";
           return `
             <li class="guest-row">
-              <div class="guest-info">
-                <div class="guest-name-line">
-                  <strong>${escapeHtml(g.name)}</strong>
+              <div class="guest-card-top">
+                <div class="guest-title-group">
+                  <div class="guest-name-line">
+                    <span class="guest-name">${escapeHtml(g.name)}</span>
+                    <div class="guest-badges">
+                      <span class="status-pill ${pillClass}">${pillText}</span>
+                      ${g.checked_in ? `<span class="status-pill status-yes">&#10003; Arrived</span>` : ""}
+                    </div>
+                  </div>
+                  <p class="guest-meta">
+                    ${g.expires_at ? `Expires ${escapeHtml(g.expires_at)}` : "No expiration"}
+                  </p>
                 </div>
-                ${
-                  hasMsg
-                    ? `<p class="guest-msg${g.is_public ? "" : " is-hidden-wish"}">“${escapeHtml(g.message)}”</p>`
-                    : ""
-                }
-                <p class="guest-meta">
-                  ${g.expires_at ? `Expires ${escapeHtml(g.expires_at)}` : "No expiration"}
-                  ${hasMsg ? ` · Wish: ${g.is_public ? "Public" : "Hidden"}` : ""}
-                </p>
+                <button type="button" class="wish-remove-btn row-del-btn" data-id="${escapeHtml(g.id)}" aria-label="Delete ${escapeHtml(g.name)}">Delete</button>
               </div>
-              <div class="guest-controls">
-                <select class="status-select row-status-select" data-id="${escapeHtml(g.id)}" aria-label="Status for ${escapeHtml(g.name)}">
-                  <option value="pending" ${g.status === "pending" ? "selected" : ""}>Pending</option>
-                  <option value="yes" ${g.status === "yes" ? "selected" : ""}>Attending</option>
-                  <option value="no" ${g.status === "no" ? "selected" : ""}>Declined</option>
-                </select>
-                <button
-                  type="button"
-                  class="btn btn-outline btn-sm checkin-btn${g.checked_in ? " is-checked" : ""}"
-                  data-id="${escapeHtml(g.id)}"
-                  data-checked="${g.checked_in ? "true" : "false"}"
-                >
-                  ${g.checked_in ? "Checked In" : "Check In"}
-                </button>
-                ${
-                  hasMsg
-                    ? `<button type="button" class="btn btn-outline btn-sm row-wish-toggle" data-id="${escapeHtml(g.id)}" data-public="${g.is_public ? "true" : "false"}">${g.is_public ? "Hide Wish" : "Show Wish"}</button>`
-                    : ""
-                }
-                <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
-                <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
-                <button type="button" class="wish-remove-btn row-del-btn" data-id="${escapeHtml(g.id)}">Delete</button>
+              ${
+                hasMsg
+                  ? `<div class="guest-wish-box">
+                       <p class="guest-msg${g.is_public ? "" : " is-hidden-wish"}">“${escapeHtml(g.message)}”</p>
+                       <button type="button" class="wish-remove-btn row-wish-toggle" data-id="${escapeHtml(g.id)}" data-public="${g.is_public ? "true" : "false"}">${g.is_public ? "Hide Wish" : "Show Wish"}</button>
+                     </div>`
+                  : ""
+              }
+              <div class="guest-card-footer">
+                <div class="guest-controls-left">
+                  <select class="status-select row-status-select" data-id="${escapeHtml(g.id)}" aria-label="Status for ${escapeHtml(g.name)}">
+                    <option value="pending" ${g.status === "pending" ? "selected" : ""}>Pending</option>
+                    <option value="yes" ${g.status === "yes" ? "selected" : ""}>Attending</option>
+                    <option value="no" ${g.status === "no" ? "selected" : ""}>Declined</option>
+                  </select>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm checkin-btn${g.checked_in ? " is-checked" : ""}"
+                    data-id="${escapeHtml(g.id)}"
+                    data-checked="${g.checked_in ? "true" : "false"}"
+                  >
+                    ${g.checked_in ? "Checked In" : "Check In"}
+                  </button>
+                </div>
+                <div class="guest-controls-right">
+                  <button type="button" class="btn btn-outline btn-sm row-copy-btn" data-url="${escapeHtml(url)}">Copy Link</button>
+                  <button type="button" class="btn btn-outline btn-sm row-qr-btn" data-name="${escapeHtml(g.name)}" data-url="${escapeHtml(url)}">QR</button>
+                </div>
               </div>
             </li>
           `;
