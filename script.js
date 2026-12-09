@@ -97,9 +97,13 @@ function decodeInviteToken(token) {
 async function applyPersonalizedInvite() {
   const params = new URLSearchParams(window.location.search);
 
-  // 1. Server-tracked single-use token (?t=...) backed by Supabase
+  // 1. Server-tracked single-use token (?t=...) backed by Supabase/Neon
   if (params.has("t")) {
     const token = (params.get("t") || "").trim();
+    const instantName = (params.get("n") || "").trim();
+    if (instantName) {
+      applyGuestPersonalization(instantName);
+    }
     if (token) {
       try {
         const res = await fetch(`/api/invite?token=${encodeURIComponent(token)}`);

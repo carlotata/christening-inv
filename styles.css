@@ -25,8 +25,8 @@
   --shadow-soft: 0 12px 32px -12px rgba(45, 42, 38, 0.1);
   --shadow-card: 0 8px 24px -10px rgba(67, 93, 115, 0.12);
 
-  --radius-card: 6px;
-  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-control: 6px;
   --radius-pill: 999px;
 
   --font-display: "Cormorant Garamond", Georgia, serif;
@@ -328,15 +328,23 @@ p {
 }
 
 .envelope-guest {
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
   color: var(--dusty-blue-deep);
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  padding: 0.35rem 1rem;
+  letter-spacing: 0.01em;
   text-align: center;
+  margin-top: -0.45rem;
+}
+
+.envelope-guest::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: var(--gold);
+  margin: 0 auto 0.45rem;
+  opacity: 0.65;
 }
 
 .envelope-guest[hidden] {

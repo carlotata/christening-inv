@@ -1234,9 +1234,10 @@
 
     const baseInviteUrl = new URL("index.html", window.location.href).href;
 
-    function buildPersonalUrl(token) {
+    function buildPersonalUrl(token, name) {
       const url = new URL(baseInviteUrl);
       url.searchParams.set("t", token);
+      if (name) url.searchParams.set("n", name);
       return url.href;
     }
 
@@ -1528,7 +1529,7 @@
 
       guestListEl.innerHTML = pageItems
         .map((g) => {
-          const url = buildPersonalUrl(g.token);
+          const url = buildPersonalUrl(g.token, g.name);
           const hasMsg = Boolean(g.message && g.message.trim());
           const pillClass =
             g.status === "yes" ? "status-yes" : g.status === "no" ? "status-no" : "status-pending";
@@ -1705,7 +1706,7 @@
           nameError.textContent = data.error || "Could not create invite.";
         } else if (data.guest) {
           nameInput.value = "";
-          showGeneratedLink(data.guest.name, buildPersonalUrl(data.guest.token));
+          showGeneratedLink(data.guest.name, buildPersonalUrl(data.guest.token, data.guest.name));
           loadDashboard();
         }
       } finally {
@@ -1925,7 +1926,7 @@
       try {
         const zip = new window.JSZip();
         for (const g of list) {
-          const url = buildPersonalUrl(g.token);
+          const url = buildPersonalUrl(g.token, g.name);
           const blob = await renderInviteCardBlob(g.name, url);
           if (blob) {
             zip.file(`invite-${slugifyName(g.name)}.png`, blob);
