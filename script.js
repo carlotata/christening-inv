@@ -1211,29 +1211,74 @@ function renderWishes() {
     listEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--text-secondary);">No wishes in this category yet.</p>`;
   } else {
     listEl.innerHTML = visible
-      .map(
-        (wish, i) => `
+      .map((wish, i) => {
+        const canEdit =
+          Boolean(activeInviteToken && serverInviteResponded) &&
+          (wish.name || "").trim().toLowerCase() === (serverInviteResponded.name || "").trim().toLowerCase();
+        return `
       <article class="wish-card reveal" data-stagger style="--i:${i}">
         <p class="wish-quote">“${escapeHtml(wish.message)}”</p>
         <div class="wish-author">
           <strong>${escapeHtml(wish.name)}</strong>
           <div class="wish-meta-actions">
             <span class="wish-tag">${wish.attending === "no" ? "Sending Love" : "Attending"}</span>
-            ${wish.isOwn ? `<button type="button" class="wish-remove-btn" aria-label="Remove your wish">Remove</button>` : ""}
+            ${canEdit ? `<button type="button" class="wish-remove-btn wish-edit-btn" aria-label="Edit your wish">Edit</button>` : ""}
           </div>
         </div>
       </article>
-    `
-      )
+    `;
+      })
       .join("");
 
-    listEl.querySelector(".wish-remove-btn")?.addEventListener("click", () => {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.myWish);
-      } catch {
-        // Ignore storage errors
-      }
-      renderWishes();
+    listEl.querySelector(".wish-edit-btn")?.addEventListener("click", (e) => {
+      const card = e.currentTarget.closest(".wish-card");
+      const quoteEl = card?.querySelector(".wish-quote");
+      if (!card || !quoteEl) return;
+      const currentText = (serverInviteResponded?.message || quoteEl.textContent || "").replace(/^[“"]|[”"]$/g, "");
+      card.innerHTML = `
+        <div class="form-field" style="gap:0.65rem;">
+          <textarea class="wish-edit-input" rows="3" maxlength="500">${escapeHtml(currentText)}</textarea>
+          <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm wish-cancel-edit">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm wish-save-edit">Save</button>
+          </div>
+        </div>
+      `;
+      card.querySelector(".wish-cancel-edit")?.addEventListener("click", () => renderWishes());
+      card.querySelector(".wish-save-edit")?.addEventListener("click", async (ev) => {
+        const saveBtn = ev.currentTarget;
+        const nextMsg = card.querySelector(".wish-edit-input")?.value.trim() || "";
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
+        try {
+          const res = await fetch("/api/rsvp", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: activeInviteToken, message: nextMsg }),
+          });
+          if (res.ok) {
+            if (serverInviteResponded) serverInviteResponded.message = nextMsg;
+            try {
+              if (nextMsg) {
+                localStorage.setItem(
+                  STORAGE_KEYS.myWish,
+                  JSON.stringify({
+                    name: serverInviteResponded?.name || "",
+                    attending: serverInviteResponded?.status || "yes",
+                    message: nextMsg,
+                  })
+                );
+              } else {
+                localStorage.removeItem(STORAGE_KEYS.myWish);
+              }
+            } catch {}
+            await loadSharedWishes();
+            renderWishes();
+          }
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
     });
   }
 
