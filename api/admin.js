@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
   if (String(process.env.DASHBOARD_DISABLED || "").toLowerCase() === "true") {
     return res.status(403).json({
       disabled: true,
-      error: "Thank you for celebrating with us! This Host Dashboard has been archived. Please contact the developer if you need access.",
+      error: "This Host Dashboard has been archived. Please contact the developer if you need access or a copy of your guest list.",
     });
   }
 
