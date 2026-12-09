@@ -16,8 +16,10 @@ window.CONFIG = {
   // "formsubmit"     -> Emails rsvpEmail automatically via formsubmit.co (live domain only)
   // "facebook-gmail" -> Copies RSVP & opens Facebook profile, plus pre-filled Gmail mailto
   rsvpMode: "resend",
+  // Set to true so only guests with a valid personal ?t= link can submit an RSVP
+  requirePersonalInvite: true,
   // Set to 0 for unlimited testing; set to 3 before launching to guests
-  maxSubmissionsPerDevice: 0,
+  maxSubmissionsPerDevice: 3,
   web3formsKey: "61d17261-10c9-4873-8fb4-d13315465891",
 
   babyFullName: "Sofia Isabelle Reyes",

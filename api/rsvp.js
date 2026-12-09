@@ -148,40 +148,35 @@ module.exports = async function handler(req, res) {
   try {
     const sql = await getDb();
     if (sql) {
-      if (cleanToken) {
-        const rows = await sql`
-          SELECT id, status, expires_at
-          FROM guests
-          WHERE token = ${cleanToken}
-          LIMIT 1
-        `;
-        const existing = rows[0] || null;
-        if (!existing) {
-          return res.status(404).json({ error: "Invalid invitation link." });
-        }
-        if (existing.status === "yes" || existing.status === "no") {
-          return res.status(409).json({ error: "This personal invitation has already been submitted." });
-        }
-        const expStr = existing.expires_at
-          ? new Date(existing.expires_at).toISOString().slice(0, 10)
-          : "";
-        if (expStr && new Date(`${expStr}T23:59:59`).getTime() < Date.now()) {
-          return res.status(410).json({ error: "This personal invitation has expired." });
-        }
-
-        await sql`
-          UPDATE guests
-          SET status = ${cleanStatus}, message = ${cleanMessage}, responded_at = NOW()
-          WHERE id = ${existing.id}
-        `;
-      } else {
-        const id = crypto.randomUUID();
-        const fallbackToken = `open-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-        await sql`
-          INSERT INTO guests (id, token, name, status, message, responded_at)
-          VALUES (${id}, ${fallbackToken}, ${cleanName}, ${cleanStatus}, ${cleanMessage}, NOW())
-        `;
+      if (!cleanToken) {
+        return res.status(403).json({ error: "A personal invitation link is required to submit an RSVP." });
       }
+
+      const rows = await sql`
+        SELECT id, status, expires_at
+        FROM guests
+        WHERE token = ${cleanToken}
+        LIMIT 1
+      `;
+      const existing = rows[0] || null;
+      if (!existing) {
+        return res.status(404).json({ error: "Invalid invitation link." });
+      }
+      if (existing.status === "yes" || existing.status === "no") {
+        return res.status(409).json({ error: "This personal invitation has already been submitted." });
+      }
+      const expStr = existing.expires_at
+        ? new Date(existing.expires_at).toISOString().slice(0, 10)
+        : "";
+      if (expStr && new Date(`${expStr}T23:59:59`).getTime() < Date.now()) {
+        return res.status(410).json({ error: "This personal invitation has expired." });
+      }
+
+      await sql`
+        UPDATE guests
+        SET status = ${cleanStatus}, message = ${cleanMessage}, responded_at = NOW()
+        WHERE id = ${existing.id}
+      `;
     }
   } catch {
     // Do not block email confirmation if DB is temporarily unreachable

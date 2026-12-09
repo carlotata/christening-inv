@@ -1177,14 +1177,36 @@
       });
     }
 
-    const PIN_KEY = "christening_host_pin_v1";
+    const PIN_KEY = "christening_host_pin_v2";
+    const PIN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7-day remembered host login
+
+    function getSavedPin() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PIN_KEY) || "null");
+        if (raw && raw.pin && raw.exp > Date.now()) return raw.pin;
+        localStorage.removeItem(PIN_KEY);
+      } catch {}
+      return "";
+    }
+
+    function savePin(pin) {
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify({ pin, exp: Date.now() + PIN_TTL_MS }));
+      } catch {}
+    }
+
+    function clearSavedPin() {
+      try {
+        localStorage.removeItem(PIN_KEY);
+      } catch {}
+    }
     const disabledGate = document.getElementById("disabled-gate");
     const disabledMsg = document.getElementById("disabled-message");
     const pinGate = document.getElementById("pin-gate");
     const dashShell = document.getElementById("dash-shell");
 
     function showDisabledGate(msg) {
-      sessionStorage.removeItem(PIN_KEY);
+      clearSavedPin();
       activePin = "";
       pinInput.value = "";
       pinGate.hidden = true;
@@ -1223,7 +1245,7 @@
     const searchInput = document.getElementById("dash-search");
     const printSheet = document.getElementById("print-qr-sheet");
 
-    let activePin = sessionStorage.getItem(PIN_KEY) || "";
+    let activePin = getSavedPin();
     let currentGuests = [];
     let activeFilter = "all";
     let searchQuery = "";
@@ -1453,7 +1475,7 @@
       }
 
       if (res.status === 401) {
-        sessionStorage.removeItem(PIN_KEY);
+        clearSavedPin();
         activePin = "";
         pinGate.hidden = false;
         dashShell.hidden = true;
@@ -1661,7 +1683,7 @@
       pinSubmitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> Unlocking...`;
       try {
         const ok = await loadDashboard(true);
-        if (ok) sessionStorage.setItem(PIN_KEY, activePin);
+        if (ok) savePin(activePin);
       } finally {
         pinSubmitBtn.disabled = false;
         pinSubmitBtn.textContent = "Unlock Dashboard";

@@ -842,6 +842,20 @@ function initRSVPForm() {
     }
   };
 
+  // If invite-only mode is enabled and visitor has no valid personal ?t= token, hide RSVP form
+  if (CONFIG.requirePersonalInvite && !activeInviteToken) {
+    if (thankyouHeading) thankyouHeading.textContent = "Personal Invitation Required";
+    if (summaryEl) {
+      summaryEl.textContent =
+        "To prevent duplicate responses, RSVP is available exclusively through your personal invitation link. Please message the parents on Facebook if you need your link.";
+    }
+    if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
+    if (anotherBtn) anotherBtn.hidden = true;
+    form.hidden = true;
+    thankyou.hidden = false;
+    return;
+  }
+
   // If server says this personal link already responded, lock across all devices
   if (serverInviteResponded) {
     if (thankyouHeading) thankyouHeading.textContent = "RSVP Already Submitted";
