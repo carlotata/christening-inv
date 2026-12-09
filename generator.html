@@ -1272,7 +1272,7 @@
       URL.revokeObjectURL(url);
     }
 
-    function askConfirm({ title, message, confirmLabel = "Confirm", danger = false }) {
+    function askConfirm({ title, message, confirmLabel = "Confirm", danger = false, infoOnly = false }) {
       return new Promise((resolve) => {
         const modal = document.getElementById("confirm-modal");
         const titleEl = document.getElementById("confirm-title");
@@ -1283,13 +1283,15 @@
 
         titleEl.textContent = title;
         msgEl.textContent = message;
-        okBtn.textContent = confirmLabel;
+        cancelBtn.hidden = infoOnly;
+        okBtn.textContent = infoOnly ? "OK" : confirmLabel;
         okBtn.className = danger ? "btn btn-danger btn-sm" : "btn btn-primary btn-sm";
         modal.hidden = false;
         okBtn.focus();
 
         const cleanup = (result) => {
           modal.hidden = true;
+          cancelBtn.hidden = false;
           cancelBtn.removeEventListener("click", onCancel);
           backdrop.removeEventListener("click", onCancel);
           okBtn.removeEventListener("click", onOk);
@@ -1772,13 +1774,19 @@
     document.getElementById("bulk-zip-btn").addEventListener("click", async () => {
       const list = getFilteredGuests();
       if (!list.length) {
-        dashBanner.textContent = "No guests to export yet.";
-        dashBanner.hidden = false;
+        await askConfirm({
+          title: "No Guests to Export",
+          message: "Add at least one guest before downloading QR invite cards.",
+          infoOnly: true,
+        });
         return;
       }
       if (typeof window.JSZip === "undefined") {
-        dashBanner.textContent = "ZIP library is still loading. Please try again in a moment.";
-        dashBanner.hidden = false;
+        await askConfirm({
+          title: "Still Loading",
+          message: "The ZIP generator is still loading. Please try again in a moment.",
+          infoOnly: true,
+        });
         return;
       }
 
@@ -1803,16 +1811,29 @@
         }
         const zipBlob = await zip.generateAsync({ type: "blob" });
         triggerDownload(zipBlob, "christening-qr-cards.zip");
-        dashBanner.textContent = `Downloaded christening-qr-cards.zip (${list.length} cards)!`;
+        dashBanner.hidden = true;
+        await askConfirm({
+          title: "QR Cards Downloaded",
+          message: `Successfully downloaded christening-qr-cards.zip (${list.length} ${list.length === 1 ? "card" : "cards"}).`,
+          infoOnly: true,
+        });
       } catch {
-        dashBanner.textContent = "Could not generate ZIP file. Please try again.";
+        dashBanner.hidden = true;
+        await askConfirm({
+          title: "Download Failed",
+          message: "Could not generate the ZIP file. Please try again.",
+          infoOnly: true,
+        });
       }
     });
 
     document.getElementById("export-csv-btn").addEventListener("click", async () => {
       if (!currentGuests.length) {
-        dashBanner.textContent = "No guests to export yet.";
-        dashBanner.hidden = false;
+        await askConfirm({
+          title: "No Guests to Export",
+          message: "Add at least one guest before exporting the CSV spreadsheet.",
+          infoOnly: true,
+        });
         return;
       }
       const ok = await askConfirm({
@@ -1838,14 +1859,12 @@
         .map((r) => r.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
         .join("\r\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "christening-rsvps.csv";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      triggerDownload(blob, "christening-rsvps.csv");
+      await askConfirm({
+        title: "CSV Exported",
+        message: `Downloaded christening-rsvps.csv with ${currentGuests.length} ${currentGuests.length === 1 ? "guest" : "guests"}.`,
+        infoOnly: true,
+      });
     });
 
     if (activePin) {
