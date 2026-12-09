@@ -388,18 +388,86 @@
     }
 
     .bulk-close-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-ivory);
-      color: var(--text-primary);
-      font-size: 1.25rem;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.35rem;
       line-height: 1;
+      padding: 0.25rem 0.45rem;
       cursor: pointer;
-      display: grid;
-      place-items: center;
       flex-shrink: 0;
+      border-radius: 6px;
+    }
+
+    .bulk-close-btn:hover {
+      color: var(--text-primary);
+      background: rgba(45, 42, 38, 0.06);
+    }
+
+    .actions-menu {
+      position: relative;
+    }
+
+    .actions-menu-list {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 175px;
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: var(--shadow-soft);
+      padding: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      z-index: 50;
+    }
+
+    .actions-menu-list[hidden] {
+      display: none;
+    }
+
+    .actions-menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .actions-menu-item:hover {
+      background: var(--bg-cream);
+    }
+
+    .dash-toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 560px) {
+      .dash-toolbar {
+        grid-template-columns: 1.6fr 1fr;
+      }
+    }
+
+    .dash-filter-select {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid rgba(140, 107, 45, 0.28);
+      border-radius: 10px;
+      background: var(--bg-cream);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      cursor: pointer;
     }
 
     .pagination-bar {
@@ -587,10 +655,21 @@
 
       <div class="guest-list-header">
         <h2>Guest List &amp; Live Status</h2>
-        <div class="guest-list-actions">
-          <button type="button" id="refresh-btn" class="btn btn-outline btn-sm">Refresh</button>
-          <button type="button" id="print-qr-btn" class="btn btn-outline btn-sm">Print QR Cards</button>
-          <button type="button" id="export-csv-btn" class="btn btn-outline btn-sm">Export CSV</button>
+        <div class="actions-menu">
+          <button
+            type="button"
+            id="actions-menu-btn"
+            class="btn btn-outline btn-sm"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            Actions &#9662;
+          </button>
+          <div id="actions-menu-list" class="actions-menu-list" role="menu" hidden>
+            <button type="button" id="refresh-btn" class="actions-menu-item" role="menuitem">Refresh List</button>
+            <button type="button" id="print-qr-btn" class="actions-menu-item" role="menuitem">Print QR Cards</button>
+            <button type="button" id="export-csv-btn" class="actions-menu-item" role="menuitem">Export CSV</button>
+          </div>
         </div>
       </div>
 
@@ -602,13 +681,13 @@
           placeholder="Search guest by name..."
           aria-label="Search guest by name"
         />
-        <div class="dash-filters" role="tablist" aria-label="Filter guests">
-          <button type="button" class="wish-filter is-active" data-filter="all">All</button>
-          <button type="button" class="wish-filter" data-filter="yes">Attending</button>
-          <button type="button" class="wish-filter" data-filter="no">Declined</button>
-          <button type="button" class="wish-filter" data-filter="pending">Pending</button>
-          <button type="button" class="wish-filter" data-filter="checked">Checked In</button>
-        </div>
+        <select id="dash-filter-select" class="dash-filter-select" aria-label="Filter guests by status">
+          <option value="all">Filter: All Guests</option>
+          <option value="yes">Filter: Attending</option>
+          <option value="no">Filter: Declined</option>
+          <option value="pending">Filter: Pending</option>
+          <option value="checked">Filter: Checked In</option>
+        </select>
       </div>
 
       <ul id="guest-list" class="guest-list"></ul>
@@ -1001,16 +1080,27 @@
       renderGuests();
     });
 
-    document.querySelectorAll(".dash-filters .wish-filter").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.filter || "all";
-        currentPage = 1;
-        document.querySelectorAll(".dash-filters .wish-filter").forEach((b) => {
-          b.classList.toggle("is-active", b === btn);
-        });
-        renderGuests();
-      });
+    document.getElementById("dash-filter-select").addEventListener("change", (e) => {
+      activeFilter = e.target.value || "all";
+      currentPage = 1;
+      renderGuests();
     });
+
+    const actionsMenuBtn = document.getElementById("actions-menu-btn");
+    const actionsMenuList = document.getElementById("actions-menu-list");
+    const closeActionsMenu = () => {
+      if (!actionsMenuList || !actionsMenuBtn) return;
+      actionsMenuList.hidden = true;
+      actionsMenuBtn.setAttribute("aria-expanded", "false");
+    };
+    actionsMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const opening = actionsMenuList.hidden;
+      actionsMenuList.hidden = !opening;
+      actionsMenuBtn.setAttribute("aria-expanded", String(opening));
+    });
+    document.addEventListener("click", closeActionsMenu);
+    actionsMenuList.addEventListener("click", closeActionsMenu);
 
     document.getElementById("copy-link-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
