@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Host RSVP Dashboard &amp; Invite Generator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FBF7F0'/%3E%3Cpath d='M16 6v20M10 13h12' stroke='%23C5A059' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -291,6 +292,33 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 0.45rem;
+    }
+
+    @media (max-width: 560px) {
+      .guest-list-actions,
+      .gen-actions {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .guest-list-actions .btn,
+      .gen-actions .btn {
+        width: 100%;
+        flex: none;
+      }
+
+      .guest-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .guest-controls .status-select,
+      .guest-controls .btn,
+      .guest-controls .wish-remove-btn {
+        width: 100%;
+        justify-content: center;
+      }
     }
 
     .status-select {

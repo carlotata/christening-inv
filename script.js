@@ -279,6 +279,16 @@ function initMusicPlayer() {
   const label = document.getElementById("music-status-label");
   if (!audio || !toggleBtn || !label) return;
 
+  const musicUrl = (CONFIG.musicUrl || "").trim();
+  if (!musicUrl) {
+    audioAvailable = false;
+    toggleBtn.hidden = true;
+    return;
+  }
+
+  audio.src = musicUrl;
+  toggleBtn.hidden = false;
+
   const hideUnavailableMusic = () => {
     audioAvailable = false;
     toggleBtn.classList.remove("is-playing");
@@ -287,12 +297,6 @@ function initMusicPlayer() {
   };
 
   audio.addEventListener("error", hideUnavailableMusic);
-
-  // Also listen on the <source> element for missing file errors
-  const source = audio.querySelector("source");
-  if (source) {
-    source.addEventListener("error", hideUnavailableMusic);
-  }
 
   toggleBtn.addEventListener("click", () => {
     if (!audioAvailable) return;

@@ -2048,6 +2048,29 @@ body.js-anim.blessing-instant .hero-actions {
   color: var(--text-secondary);
 }
 
+/* Responsive Button Packing: Vertical on tight phones, Horizontal on wider screens */
+@media (max-width: 520px) {
+  .hero-actions,
+  .event-actions,
+  .rsvp-send-buttons,
+  .expired-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-actions .btn,
+  .event-actions .btn,
+  .rsvp-send-buttons .btn,
+  .expired-actions .btn {
+    width: 100%;
+    flex: none;
+  }
+
+  .radio-group {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==========================================================================
    Scroll Reveal, Stagger, Gold Underlines & Reduced Motion
    ========================================================================== */

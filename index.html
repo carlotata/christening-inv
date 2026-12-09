@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Christening of Sofia Isabelle Reyes</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FBF7F0'/%3E%3Cpath d='M16 6v20M10 13h12' stroke='%23C5A059' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <meta name="description" content="You are warmly invited to celebrate the Christening of Sofia Isabelle Reyes on February 14, 2027." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,7 +82,7 @@
     </div>
   </div>
 
-  <!-- Floating Music Toggle -->
+  <!-- Floating Music Toggle (shown only when CONFIG.musicUrl is configured) -->
   <button
     type="button"
     id="music-toggle"
@@ -89,6 +90,7 @@
     aria-label="Toggle background music"
     aria-pressed="false"
     title="Background music"
+    hidden
   >
     <svg class="music-icon music-icon-play" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -101,9 +103,7 @@
     <span class="music-label" id="music-status-label">Music Off</span>
   </button>
 
-  <audio id="bg-music" loop preload="none">
-    <source src="assets/music.mp3" type="audio/mpeg" />
-  </audio>
+  <audio id="bg-music" loop preload="none"></audio>
 
   <!-- Main Invitation Page -->
   <main id="invitation-content" class="invitation-main">

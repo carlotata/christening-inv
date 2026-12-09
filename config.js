@@ -4,6 +4,9 @@
    ========================================================================== */
 
 window.CONFIG = {
+  // Optional background music path (e.g., "assets/music.mp3"); leave "" to hide music toggle with zero 404s
+  musicUrl: "",
+
   // Theme preset: "sage-gold" (neutral) | "blush-cream" (girl) | "baby-blue" (boy)
   theme: "sage-gold",
 
@@ -153,16 +156,5 @@ window.CONFIG = {
     },
   ],
 
-  initialWishes: [
-    {
-      name: "Ninang Clarissa",
-      attending: "yes",
-      message: "May God's gentle grace guide Sofia Isabelle every step of her life. Counting down the days!",
-    },
-    {
-      name: "Lolo & Lola Reyes",
-      attending: "yes",
-      message: "Our hearts are overflowing with joy for our darling granddaughter's dedication.",
-    },
-  ],
+  initialWishes: [],
 };
