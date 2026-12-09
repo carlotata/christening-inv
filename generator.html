@@ -1283,7 +1283,7 @@
     let lastGuestName = "";
     let lastGeneratedUrl = "";
 
-    const baseInviteUrl = new URL("index.html", window.location.href).href;
+    const baseInviteUrl = new URL("./", window.location.href).href;
 
     function buildPersonalUrl(token, name) {
       const url = new URL(baseInviteUrl);
