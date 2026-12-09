@@ -22,6 +22,7 @@ const prefersReducedMotion = () =>
 let activeInviteToken = "";
 let serverInviteResponded = null;
 let serverWishes = [];
+let serverWishesConfigured = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
   document.body.classList.add("js-anim");
@@ -1120,10 +1121,17 @@ function buildMailtoUrl(name, attending, guests, message) {
 
 async function loadSharedWishes() {
   try {
-    const res = await fetch("/api/wishes");
+    const res = await fetch(`/api/wishes?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
-    if (Array.isArray(data.wishes) && data.wishes.length) {
+    if (data.configured) {
+      serverWishesConfigured = true;
+      serverWishes = Array.isArray(data.wishes) ? data.wishes : [];
+      try {
+        localStorage.removeItem(STORAGE_KEYS.myWish);
+      } catch {}
+      renderWishes();
+    } else if (Array.isArray(data.wishes) && data.wishes.length) {
       serverWishes = data.wishes;
       renderWishes();
     }
@@ -1133,6 +1141,9 @@ async function loadSharedWishes() {
 }
 
 function getStoredWishes() {
+  if (serverWishesConfigured) {
+    return [...serverWishes, ...CONFIG.initialWishes];
+  }
   const combined = [...serverWishes, ...CONFIG.initialWishes];
   const seen = new Set();
   let mine = null;
