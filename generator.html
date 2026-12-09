@@ -235,6 +235,26 @@
       min-width: 0;
     }
 
+    .guest-list-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .guest-count-pill {
+      padding: 0.18rem 0.65rem;
+      border-radius: var(--radius-pill);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums lining-nums;
+      white-space: nowrap;
+    }
+
     .header-controls {
       display: inline-flex;
       align-items: center;
@@ -962,7 +982,10 @@
       </div>
 
       <div class="guest-list-header">
-        <h2>Guest List &amp; Live Status</h2>
+        <div class="guest-list-title">
+          <h2>Guest List</h2>
+          <span id="guest-count-pill" class="guest-count-pill">0</span>
+        </div>
         <div class="header-controls">
           <button
             type="button"
@@ -1407,6 +1430,13 @@
 
     function renderGuests() {
       const filtered = getFilteredGuests();
+      const countPill = document.getElementById("guest-count-pill");
+      if (countPill) {
+        countPill.textContent =
+          filtered.length === currentGuests.length
+            ? String(currentGuests.length)
+            : `${filtered.length} of ${currentGuests.length}`;
+      }
       const paginationBar = document.getElementById("pagination-bar");
       const pageInfo = document.getElementById("page-info");
       const prevBtn = document.getElementById("page-prev-btn");
