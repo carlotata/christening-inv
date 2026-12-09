@@ -169,14 +169,37 @@
     }
 
     .gen-output {
-      margin-top: 1.25rem;
+      position: fixed;
+      inset: 0;
+      z-index: 1150;
+      display: grid;
+      place-items: center;
       padding: 1.25rem;
-      background: var(--bg-cream);
+    }
+
+    .gen-output-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(45, 42, 38, 0.55);
+      backdrop-filter: blur(3px);
+    }
+
+    .gen-output-dialog {
+      position: relative;
+      z-index: 1;
+      width: min(460px, 94vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 1.4rem 1.35rem;
+      background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      outline: 1px solid rgba(197, 160, 89, 0.25);
+      outline-offset: -7px;
+      border-radius: var(--radius-card);
+      box-shadow: 0 24px 48px rgba(45, 42, 38, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 0.8rem;
+      gap: 0.85rem;
     }
 
     .gen-qr-box {
@@ -1013,24 +1036,27 @@
         </button>
       </div>
 
-      <div id="gen-output" class="gen-output" hidden>
-        <div class="bulk-header">
-          <strong style="font-family:var(--font-display);font-size:1.2rem;" id="gen-output-title">Personal Invite &amp; QR</strong>
-          <button type="button" id="close-qr-btn" class="bulk-close-btn" aria-label="Close QR card">&times;</button>
+      <div id="gen-output" class="gen-output" role="dialog" aria-modal="true" aria-labelledby="gen-output-title" hidden>
+        <div id="gen-output-backdrop" class="gen-output-backdrop"></div>
+        <div class="gen-output-dialog">
+          <div class="bulk-header">
+            <strong style="font-family:var(--font-display);font-size:1.3rem;" id="gen-output-title">Personal Invite &amp; QR</strong>
+            <button type="button" id="close-qr-btn" class="bulk-close-btn" aria-label="Close QR modal">&times;</button>
+          </div>
+          <div class="gen-qr-box">
+            <img id="gen-qr-img" src="" alt="Invitation QR Code" width="184" height="184" />
+            <button type="button" id="download-qr-btn" class="btn btn-outline btn-sm">
+              Save Invite Card (PNG)
+            </button>
+          </div>
+          <textarea id="gen-result-url" class="gen-url" rows="2" readonly></textarea>
+          <div class="gen-actions">
+            <button type="button" id="copy-msg-btn" class="btn btn-primary btn-sm">Copy Invite Message</button>
+            <button type="button" id="copy-link-btn" class="btn btn-outline btn-sm">Copy Link Only</button>
+            <a id="preview-link-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Preview</a>
+          </div>
+          <p id="gen-status" class="gen-status" aria-live="polite"></p>
         </div>
-        <div class="gen-qr-box">
-          <img id="gen-qr-img" src="" alt="Invitation QR Code" width="180" height="180" />
-          <button type="button" id="download-qr-btn" class="btn btn-outline btn-sm">
-            Save Invite Card (PNG)
-          </button>
-        </div>
-        <textarea id="gen-result-url" class="gen-url" rows="2" readonly></textarea>
-        <div class="gen-actions">
-          <button type="button" id="copy-msg-btn" class="btn btn-primary btn-sm">Copy Invite Message</button>
-          <button type="button" id="copy-link-btn" class="btn btn-outline btn-sm">Copy Link Only</button>
-          <a id="preview-link-btn" class="btn btn-outline btn-sm" href="#" target="_blank" rel="noopener noreferrer">Preview</a>
-        </div>
-        <p id="gen-status" class="gen-status" aria-live="polite"></p>
       </div>
 
       <div class="guest-list-header">
@@ -1644,7 +1670,6 @@
       guestListEl.querySelectorAll(".row-qr-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           showGeneratedLink(btn.dataset.name, btn.dataset.url);
-          output.scrollIntoView({ behavior: "smooth", block: "center" });
         });
       });
 
@@ -1748,6 +1773,12 @@
 
     document.getElementById("close-qr-btn").addEventListener("click", () => {
       output.hidden = true;
+    });
+    document.getElementById("gen-output-backdrop").addEventListener("click", () => {
+      output.hidden = true;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !output.hidden) output.hidden = true;
     });
 
     document.getElementById("page-prev-btn").addEventListener("click", () => {
