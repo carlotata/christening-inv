@@ -24,9 +24,13 @@ async function getDb() {
         message TEXT NOT NULL DEFAULT '',
         expires_at DATE,
         responded_at TIMESTAMPTZ,
+        is_public BOOLEAN NOT NULL DEFAULT TRUE,
+        checked_in BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE`;
+    await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS checked_in BOOLEAN NOT NULL DEFAULT FALSE`;
     schemaReady = true;
   }
   return sql;

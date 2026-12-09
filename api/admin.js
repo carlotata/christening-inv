@@ -1,5 +1,5 @@
-// Vercel Serverless Function — /api/admin (GET, POST, DELETE)
-// PIN-protected Host Dashboard API backed by Neon Postgres (auto-creates table).
+// Vercel Serverless Function — /api/admin (GET, POST, PATCH, DELETE)
+// PIN-protected Host Dashboard API backed by Neon Postgres (auto-creates/migrates table).
 // Env vars: DATABASE_URL (from Vercel Neon Storage), ADMIN_PIN (default: "1234")
 
 const crypto = require("crypto");
@@ -11,6 +11,23 @@ function getPin() {
 
 function generateToken() {
   return crypto.randomBytes(6).toString("base64url");
+}
+
+function cleanFullName(raw) {
+  const clean = typeof raw === "string"
+    ? raw.replace(/[\r\n]+/g, " ").trim().replace(/\s+/g, " ").slice(0, 80)
+    : "";
+  const parts = clean.split(" ").filter((p) => p.length >= 2);
+  return parts.length >= 2 ? clean : "";
+}
+
+function formatGuestRow(g) {
+  return {
+    ...g,
+    expires_at: g.expires_at ? new Date(g.expires_at).toISOString().slice(0, 10) : null,
+    is_public: g.is_public !== false,
+    checked_in: Boolean(g.checked_in),
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -29,48 +46,107 @@ module.exports = async function handler(req, res) {
 
     if (req.method === "GET") {
       const rows = await sql`
-        SELECT id, token, name, status, message, expires_at, responded_at, created_at
+        SELECT id, token, name, status, message, expires_at, responded_at, is_public, checked_in, created_at
         FROM guests
         ORDER BY created_at DESC
         LIMIT 500
       `;
-      const list = rows.map((g) => ({
-        ...g,
-        expires_at: g.expires_at ? new Date(g.expires_at).toISOString().slice(0, 10) : null,
-      }));
+      const list = rows.map(formatGuestRow);
       const stats = {
         total: list.length,
         attending: list.filter((g) => g.status === "yes").length,
         declined: list.filter((g) => g.status === "no").length,
         pending: list.filter((g) => g.status === "pending").length,
+        checkedIn: list.filter((g) => g.checked_in).length,
       };
       return res.status(200).json({ guests: list, stats });
     }
 
     if (req.method === "POST") {
-      const { name, expires_at } = req.body || {};
-      const cleanName = typeof name === "string" ? name.replace(/[\r\n]+/g, " ").trim().replace(/\s+/g, " ").slice(0, 80) : "";
-      const parts = cleanName.split(" ").filter((p) => p.length >= 2);
-      if (!cleanName || parts.length < 2) {
+      const { name, names, expires_at } = req.body || {};
+      const exp = expires_at && /^\d{4}-\d{2}-\d{2}$/.test(expires_at) ? expires_at : null;
+
+      // Bulk create mode
+      if (Array.isArray(names)) {
+        const validNames = names.map(cleanFullName).filter(Boolean).slice(0, 100);
+        if (!validNames.length) {
+          return res.status(400).json({ error: "Please provide at least one valid First + Last Name." });
+        }
+
+        const createdList = [];
+        for (const validName of validNames) {
+          const id = crypto.randomUUID();
+          const token = generateToken();
+          const rows = await sql`
+            INSERT INTO guests (id, token, name, status, message, expires_at, is_public, checked_in)
+            VALUES (${id}, ${token}, ${validName}, 'pending', '', ${exp}, TRUE, FALSE)
+            RETURNING id, token, name, status, message, expires_at, responded_at, is_public, checked_in, created_at
+          `;
+          if (rows[0]) createdList.push(formatGuestRow(rows[0]));
+        }
+        return res.status(201).json({ guests: createdList, count: createdList.length });
+      }
+
+      // Single guest create mode
+      const cleanName = cleanFullName(name);
+      if (!cleanName) {
         return res.status(400).json({ error: "Please enter both First and Last Name." });
       }
 
       const id = crypto.randomUUID();
       const token = generateToken();
-      const exp = expires_at && /^\d{4}-\d{2}-\d{2}$/.test(expires_at) ? expires_at : null;
-
       const created = await sql`
-        INSERT INTO guests (id, token, name, status, message, expires_at)
-        VALUES (${id}, ${token}, ${cleanName}, 'pending', '', ${exp})
-        RETURNING id, token, name, status, message, expires_at, responded_at, created_at
+        INSERT INTO guests (id, token, name, status, message, expires_at, is_public, checked_in)
+        VALUES (${id}, ${token}, ${cleanName}, 'pending', '', ${exp}, TRUE, FALSE)
+        RETURNING id, token, name, status, message, expires_at, responded_at, is_public, checked_in, created_at
       `;
-      const guest = created[0];
-      return res.status(201).json({
-        guest: {
-          ...guest,
-          expires_at: guest.expires_at ? new Date(guest.expires_at).toISOString().slice(0, 10) : null,
-        },
-      });
+      return res.status(201).json({ guest: formatGuestRow(created[0]) });
+    }
+
+    if (req.method === "PATCH") {
+      const { id, status, is_public, checked_in } = req.body || {};
+      const cleanId = typeof id === "string" ? id.trim() : "";
+      if (!cleanId) {
+        return res.status(400).json({ error: "Missing guest id." });
+      }
+
+      if (status !== undefined) {
+        if (!["pending", "yes", "no"].includes(status)) {
+          return res.status(400).json({ error: "Invalid status." });
+        }
+        if (status === "pending") {
+          await sql`
+            UPDATE guests
+            SET status = 'pending', responded_at = NULL, checked_in = FALSE
+            WHERE id = ${cleanId}
+          `;
+        } else {
+          await sql`
+            UPDATE guests
+            SET status = ${status}, responded_at = COALESCE(responded_at, NOW())
+            WHERE id = ${cleanId}
+          `;
+        }
+      }
+
+      if (typeof is_public === "boolean") {
+        await sql`UPDATE guests SET is_public = ${is_public} WHERE id = ${cleanId}`;
+      }
+
+      if (typeof checked_in === "boolean") {
+        await sql`UPDATE guests SET checked_in = ${checked_in} WHERE id = ${cleanId}`;
+      }
+
+      const rows = await sql`
+        SELECT id, token, name, status, message, expires_at, responded_at, is_public, checked_in, created_at
+        FROM guests
+        WHERE id = ${cleanId}
+        LIMIT 1
+      `;
+      if (!rows[0]) {
+        return res.status(404).json({ error: "Guest not found." });
+      }
+      return res.status(200).json({ guest: formatGuestRow(rows[0]) });
     }
 
     if (req.method === "DELETE") {

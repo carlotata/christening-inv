@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
     const rows = await sql`
       SELECT name, status, message
       FROM guests
-      WHERE message <> '' AND status IN ('yes', 'no')
+      WHERE is_public = TRUE AND message <> '' AND status IN ('yes', 'no')
       ORDER BY responded_at DESC NULLS LAST
       LIMIT 50
     `;
