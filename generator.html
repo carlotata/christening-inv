@@ -615,6 +615,71 @@
       font-variant-numeric: tabular-nums lining-nums;
     }
 
+    /* Custom Confirmation Modal */
+    .confirm-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+    }
+
+    .confirm-modal[hidden] {
+      display: none;
+    }
+
+    .confirm-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(45, 42, 38, 0.55);
+      backdrop-filter: blur(3px);
+    }
+
+    .confirm-dialog {
+      position: relative;
+      z-index: 1;
+      width: min(400px, 92vw);
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-subtle);
+      outline: 1px solid rgba(197, 160, 89, 0.25);
+      outline-offset: -7px;
+      border-radius: var(--radius-card);
+      padding: 1.75rem 1.5rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(45, 42, 38, 0.22);
+    }
+
+    .confirm-dialog h3 {
+      font-size: 1.55rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .confirm-dialog p {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 0.65rem;
+      justify-content: center;
+    }
+
+    .confirm-actions .btn {
+      flex: 1 1 0;
+    }
+
+    .btn-danger {
+      background-color: #9C3A3A;
+      color: #FFFFFF;
+    }
+
+    .btn-danger:hover {
+      background-color: #822E2E;
+    }
+
     /* Printable QR Cards Sheet */
     @media print {
       body {
@@ -840,6 +905,19 @@
     </section>
   </main>
 
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div id="confirm-backdrop" class="confirm-backdrop"></div>
+    <div class="confirm-dialog">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-primary btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Print-only QR Sheet -->
   <section id="print-qr-sheet" class="print-qr-sheet" aria-hidden="true"></section>
 
@@ -918,6 +996,43 @@
       previewBtn.href = url;
       output.hidden = false;
       statusEl.textContent = `Personal link & QR ready for ${name}!`;
+    }
+
+    function askConfirm({ title, message, confirmLabel = "Confirm", danger = false }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirm-modal");
+        const titleEl = document.getElementById("confirm-title");
+        const msgEl = document.getElementById("confirm-message");
+        const cancelBtn = document.getElementById("confirm-cancel-btn");
+        const okBtn = document.getElementById("confirm-ok-btn");
+        const backdrop = document.getElementById("confirm-backdrop");
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = confirmLabel;
+        okBtn.className = danger ? "btn btn-danger btn-sm" : "btn btn-primary btn-sm";
+        modal.hidden = false;
+        okBtn.focus();
+
+        const cleanup = (result) => {
+          modal.hidden = true;
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onCancel);
+          okBtn.removeEventListener("click", onOk);
+          document.removeEventListener("keydown", onKey);
+          resolve(result);
+        };
+        const onCancel = () => cleanup(false);
+        const onOk = () => cleanup(true);
+        const onKey = (e) => {
+          if (e.key === "Escape") cleanup(false);
+        };
+
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onCancel);
+        okBtn.addEventListener("click", onOk);
+        document.addEventListener("keydown", onKey);
+      });
     }
 
     async function patchGuest(payload) {
@@ -1067,8 +1182,21 @@
         .join("");
 
       guestListEl.querySelectorAll(".status-seg-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           if (btn.classList.contains("is-active")) return;
+          const guest = currentGuests.find((g) => g.id === btn.dataset.id);
+          const label =
+            btn.dataset.status === "yes"
+              ? "Attending"
+              : btn.dataset.status === "no"
+                ? "Declined"
+                : "Pending (resets invite)";
+          const ok = await askConfirm({
+            title: "Update Guest Status?",
+            message: `Change ${guest?.name || "this guest"}'s RSVP status to ${label}?`,
+            confirmLabel: "Update",
+          });
+          if (!ok) return;
           patchGuest({ id: btn.dataset.id, status: btn.dataset.status });
         });
       });
@@ -1106,7 +1234,14 @@
 
       guestListEl.querySelectorAll(".row-del-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!confirm("Delete this guest invite?")) return;
+          const guest = currentGuests.find((g) => g.id === btn.dataset.id);
+          const ok = await askConfirm({
+            title: "Delete Guest Invite?",
+            message: `Remove ${guest?.name || "this guest"} from the list? Their personal invite link will stop working.`,
+            confirmLabel: "Delete",
+            danger: true,
+          });
+          if (!ok) return;
           await fetch(`/api/admin?id=${encodeURIComponent(btn.dataset.id)}`, {
             method: "DELETE",
             headers: { "x-admin-pin": activePin },
