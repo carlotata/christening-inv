@@ -200,6 +200,44 @@
       min-width: 0;
     }
 
+    .header-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .icon-refresh-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(140, 107, 45, 0.4);
+      background: transparent;
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .icon-refresh-btn:hover {
+      background: var(--gold-soft);
+    }
+
+    .icon-refresh-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-refresh-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .icon-refresh-btn.is-spinning svg {
+      animation: spinBtn 0.65s linear infinite;
+    }
+
     .actions-menu {
       position: relative;
       flex-shrink: 0;
@@ -661,20 +699,33 @@
 
       <div class="guest-list-header">
         <h2>Guest List &amp; Live Status</h2>
-        <div class="actions-menu">
+        <div class="header-controls">
           <button
             type="button"
-            id="actions-menu-btn"
-            class="btn btn-outline btn-sm"
-            aria-haspopup="true"
-            aria-expanded="false"
+            id="refresh-btn"
+            class="icon-refresh-btn"
+            aria-label="Refresh guest list"
+            title="Refresh guest list"
           >
-            Actions &#9662;
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
-          <div id="actions-menu-list" class="actions-menu-list" role="menu" hidden>
-            <button type="button" id="refresh-btn" class="actions-menu-item" role="menuitem">Refresh List</button>
-            <button type="button" id="print-qr-btn" class="actions-menu-item" role="menuitem">Print QR Cards</button>
-            <button type="button" id="export-csv-btn" class="actions-menu-item" role="menuitem">Export CSV</button>
+          <div class="actions-menu">
+            <button
+              type="button"
+              id="actions-menu-btn"
+              class="btn btn-outline btn-sm"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              Actions &#9662;
+            </button>
+            <div id="actions-menu-list" class="actions-menu-list" role="menu" hidden>
+              <button type="button" id="print-qr-btn" class="actions-menu-item" role="menuitem">Print QR Cards</button>
+              <button type="button" id="export-csv-btn" class="actions-menu-item" role="menuitem">Export CSV</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1126,7 +1177,27 @@
       } catch {}
     });
 
-    document.getElementById("refresh-btn").addEventListener("click", loadDashboard);
+    const refreshBtn = document.getElementById("refresh-btn");
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.classList.add("is-spinning");
+      try {
+        await loadDashboard();
+      } finally {
+        window.setTimeout(() => refreshBtn.classList.remove("is-spinning"), 400);
+      }
+    });
+
+    // Smart auto-refresh: silently syncs when returning to tab or every 30s while visible
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && activePin && !dashShell.hidden) {
+        loadDashboard();
+      }
+    });
+    window.setInterval(() => {
+      if (document.visibilityState === "visible" && activePin && !dashShell.hidden) {
+        loadDashboard();
+      }
+    }, 30000);
 
     document.getElementById("print-qr-btn").addEventListener("click", () => {
       const list = getFilteredGuests();
