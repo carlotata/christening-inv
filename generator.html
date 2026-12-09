@@ -1309,11 +1309,12 @@
       lastGuestName = name;
       lastGeneratedUrl = url;
       const qrUrl = buildQrUrl(url);
+      document.getElementById("gen-output-title").textContent = name;
       document.getElementById("gen-qr-img").src = qrUrl;
       resultUrl.value = url;
       previewBtn.href = url;
       output.hidden = false;
-      statusEl.textContent = `Personal link & QR ready for ${name}!`;
+      statusEl.textContent = "Personal link & QR ready";
     }
 
     function slugifyName(name) {
