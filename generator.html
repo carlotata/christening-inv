@@ -751,6 +751,9 @@
 
     <!-- Main Dashboard -->
     <section id="dash-shell" class="dash-card dash-shell" hidden>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:-0.5rem;">
+        <button type="button" id="lock-dash-btn" class="wish-remove-btn" style="font-size:0.8rem;">Lock Dashboard</button>
+      </div>
       <div class="dash-header">
         <svg class="dash-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <path d="M16 5V27M9 12H23" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
@@ -1593,8 +1596,36 @@
       URL.revokeObjectURL(url);
     });
 
+    // Lock button & 30-minute inactivity auto-lock
+    const lockDashboard = (reason = "") => {
+      sessionStorage.removeItem(PIN_KEY);
+      activePin = "";
+      pinInput.value = "";
+      pinGate.hidden = false;
+      dashShell.hidden = true;
+      pinError.textContent = reason;
+    };
+
+    document.getElementById("lock-dash-btn").addEventListener("click", () => {
+      lockDashboard("Dashboard locked.");
+    });
+
+    let idleTimer = null;
+    const resetIdleTimer = () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      if (!activePin || dashShell.hidden) return;
+      idleTimer = window.setTimeout(() => {
+        lockDashboard("Locked after 30 minutes of inactivity.");
+      }, 30 * 60 * 1000);
+    };
+    ["click", "keydown", "touchstart"].forEach((evt) => {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
     if (activePin) {
-      loadDashboard();
+      loadDashboard().then((ok) => {
+        if (ok) resetIdleTimer();
+      });
     }
   </script>
 </body>

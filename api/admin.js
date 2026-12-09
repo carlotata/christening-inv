@@ -31,6 +31,12 @@ function formatGuestRow(g) {
 }
 
 module.exports = async function handler(req, res) {
+  if (String(process.env.DASHBOARD_DISABLED || "").toLowerCase() === "true") {
+    return res.status(403).json({
+      error: "Host Dashboard is currently disabled. Set DASHBOARD_DISABLED=false in Vercel to re-enable it.",
+    });
+  }
+
   const providedPin = String(req.headers["x-admin-pin"] || "").trim();
   if (!providedPin || providedPin !== getPin()) {
     return res.status(401).json({ error: "Invalid host PIN." });
