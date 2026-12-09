@@ -243,14 +243,10 @@
     }
 
     .guest-count-pill {
-      padding: 0.18rem 0.65rem;
-      border-radius: var(--radius-pill);
-      background: var(--bg-cream);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
+      color: var(--text-muted);
       font-family: var(--font-body);
-      font-size: 0.8rem;
-      font-weight: 500;
+      font-size: 0.92rem;
+      font-weight: 400;
       font-variant-numeric: tabular-nums lining-nums;
       white-space: nowrap;
     }
@@ -1523,8 +1519,8 @@
       if (countPill) {
         countPill.textContent =
           filtered.length === currentGuests.length
-            ? String(currentGuests.length)
-            : `${filtered.length} of ${currentGuests.length}`;
+            ? `(${currentGuests.length})`
+            : `(${filtered.length} of ${currentGuests.length})`;
       }
       const paginationBar = document.getElementById("pagination-bar");
       const pageInfo = document.getElementById("page-info");
