@@ -19,11 +19,11 @@
 
   --text-primary: #2D2A26;
   --text-secondary: #5E5951;
-  --text-muted: #767067;
+  --text-muted: #686259;
 
   --border-subtle: rgba(140, 107, 45, 0.18);
-  --shadow-soft: 0 12px 32px -12px rgba(45, 42, 38, 0.1);
-  --shadow-card: 0 8px 24px -10px rgba(67, 93, 115, 0.12);
+  --shadow-soft: 0 12px 32px -12px rgba(45, 42, 38, 0.11);
+  --shadow-card: 0 10px 26px -12px rgba(45, 42, 38, 0.13);
 
   --radius-card: 8px;
   --radius-control: 6px;
@@ -100,6 +100,7 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  overflow-x: clip;
 }
 
 body {
@@ -109,7 +110,7 @@ body {
   font-family: var(--font-body);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body.envelope-locked {
@@ -219,7 +220,9 @@ p {
   overflow: hidden;
   background-color: var(--sage-deep);
   color: #FFFFFF;
-  box-shadow: 0 6px 18px -6px rgba(74, 97, 75, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 18px -6px rgba(74, 97, 75, 0.45);
 }
 
 .btn-primary::after {
@@ -229,20 +232,17 @@ p {
   background: linear-gradient(
     110deg,
     transparent 18%,
-    rgba(255, 249, 236, 0.36) 50%,
+    rgba(255, 249, 236, 0.28) 50%,
     transparent 82%
   );
-  transform: translateX(-120%);
-  animation: btnShimmer 3.2s ease-in-out infinite;
+  transform: translateX(-125%);
+  transition: transform 0.65s var(--ease-out);
   pointer-events: none;
 }
 
-@keyframes btnShimmer {
-  0%, 45% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(120%);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover::after {
+    transform: translateX(125%);
   }
 }
 
@@ -513,7 +513,7 @@ p {
   justify-content: center;
   height: 100%;
   border: 1px solid rgba(197, 160, 89, 0.45);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0.75rem;
   gap: 0.25rem;
 }
@@ -544,7 +544,7 @@ p {
   position: absolute;
   inset: 0;
   z-index: 3;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   pointer-events: none;
 }
@@ -891,7 +891,7 @@ p {
     opacity: 0.35;
   }
   100% {
-    transform: translate3d(var(--drift, 40px), 105vh, 0) rotate(240deg);
+    transform: translate3d(var(--drift, 40px), 105svh, 0) rotate(240deg);
     opacity: 0;
   }
 }
@@ -905,9 +905,16 @@ p {
   padding-block: 4.5rem 3.5rem;
   text-align: center;
   background:
-    radial-gradient(circle at 18% 15%, rgba(233, 239, 244, 0.85), transparent 45%),
-    radial-gradient(circle at 82% 20%, rgba(232, 239, 231, 0.85), transparent 45%),
-    linear-gradient(180deg, #FBF7F0 0%, #F7F1E7 100%);
+    radial-gradient(circle at 18% 15%, rgba(233, 239, 244, 0.85), transparent 48%),
+    radial-gradient(circle at 82% 20%, rgba(232, 239, 231, 0.85), transparent 48%),
+    linear-gradient(
+      180deg,
+      #FBF7F0 0%,
+      #FAF5ED 28%,
+      #F9F3EA 56%,
+      #F8F2E8 82%,
+      #F7F1E7 100%
+    );
   border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
 }
@@ -1199,7 +1206,9 @@ body.js-anim.blessing-instant .hero-actions {
   border-radius: var(--radius-card);
   padding: clamp(2.15rem, 5vw, 3.4rem);
   text-align: center;
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    var(--shadow-soft);
 }
 
 .inline-emblem {
@@ -1296,7 +1305,7 @@ body.js-anim.blessing-instant .hero-actions {
   margin: 2rem auto 0;
   padding: 1.35rem 1.5rem;
   background: var(--bg-linen);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   max-width: 56ch;
 }
 
@@ -1305,6 +1314,7 @@ body.js-anim.blessing-instant .hero-actions {
   font-size: 1.22rem;
   font-style: italic;
   color: var(--text-primary);
+  hanging-punctuation: first last;
 }
 
 .scripture-ref {
@@ -1321,7 +1331,14 @@ body.js-anim.blessing-instant .hero-actions {
    Event Details Cards
    ========================================================================== */
 .details-section {
-  background: linear-gradient(180deg, var(--sage-soft) 0%, var(--bg-cream) 100%);
+  background: linear-gradient(
+    180deg,
+    #E8EFE7 0%,
+    #ECF1E9 26%,
+    #F3F3EC 56%,
+    #F9F6EE 82%,
+    #FBF7F0 100%
+  );
   z-index: 2;
 }
 
@@ -1349,7 +1366,9 @@ body.js-anim.blessing-instant .hero-actions {
   background: var(--bg-ivory);
   border-radius: var(--radius-card);
   padding: clamp(1.75rem, 4vw, 2.4rem);
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    var(--shadow-card);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1365,7 +1384,7 @@ body.js-anim.blessing-instant .hero-actions {
 .event-icon-wrap {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--dusty-blue-soft);
   color: var(--dusty-blue-deep);
   display: grid;
@@ -1419,7 +1438,9 @@ body.js-anim.blessing-instant .hero-actions {
   background: var(--bg-ivory);
   border-radius: var(--radius-card);
   padding: 0.65rem;
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -1844,13 +1865,14 @@ body.js-anim.blessing-instant .hero-actions {
 .lightbox-dialog {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   background: var(--bg-ivory);
   border-radius: var(--radius-card);
   width: min(540px, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
   overflow-y: auto;
   padding: clamp(1rem, 3.5vw, 1.5rem);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 24px 48px -8px rgba(45, 42, 38, 0.26);
   opacity: 0;
   transform: scale(0.96);
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
@@ -2049,13 +2071,16 @@ body.js-anim.blessing-instant .hero-actions {
 
 .rsvp-shell {
   position: relative;
+  isolation: isolate;
   background: var(--bg-ivory);
   border: 1px solid var(--border-subtle);
   outline: 1px solid rgba(197, 160, 89, 0.22);
   outline-offset: -8px;
   border-radius: var(--radius-card);
   padding: clamp(1.9rem, 4.5vw, 2.9rem);
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    var(--shadow-soft);
   overflow: visible;
 }
 
@@ -2323,6 +2348,9 @@ body.js-anim.blessing-instant .hero-actions {
   line-height: 1.45;
   color: var(--text-primary);
   word-break: break-word;
+  hanging-punctuation: first last;
+  text-indent: -0.38em;
+  padding-left: 0.38em;
 }
 
 .thankyou-msg-empty {
@@ -2384,7 +2412,7 @@ body.js-anim.blessing-instant .hero-actions {
 .copy-toast {
   margin-top: 0.75rem;
   padding: 0.55rem 0.95rem;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--sage-soft);
   color: var(--sage-deep);
   font-size: 0.86rem;
@@ -2506,14 +2534,6 @@ body.js-anim.blessing-instant .hero-actions {
   overflow-wrap: anywhere;
 }
 
-.thankyou-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.4rem;
-}
-
 /* ==========================================================================
    Guestbook Wishes
    ========================================================================== */
@@ -2567,45 +2587,7 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 @media (min-width: 720px) {
-  .wishes-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1.35rem;
-}
-
-.wish-filter {
-  padding: 0.55rem 1.15rem;
-  min-height: 44px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-cream);
-  color: var(--text-secondary);
-  font-family: var(--font-body);
-  font-size: 0.84rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.wish-filter.is-active {
-  background: var(--sage-deep);
-  border-color: var(--sage-deep);
-  color: #FFFFFF;
-}
-
-.wishes-more-wrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 1.5rem;
-}
-
-.wishes-more-wrap button[hidden] {
-  display: none;
-}
-
-.wishes-grid {
+  .wishes-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -2632,6 +2614,9 @@ body.js-anim.blessing-instant .hero-actions {
   font-style: italic;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+  hanging-punctuation: first last;
+  text-indent: -0.38em;
+  padding-left: 0.38em;
 }
 
 .wish-author {

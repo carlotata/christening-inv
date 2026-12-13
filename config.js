@@ -28,7 +28,7 @@ window.CONFIG = {
   rsvpEmail: "carlotaviso040@gmail.com",
   facebookUrl: "https://www.facebook.com/tooth.less.380743",
   rsvpDeadlineISO: "2026-12-20",
-  rsvpDeadlineText: "Kindly respond on or before December 20, 2026",
+  rsvpDeadlineText: "Kindly confirm your attendance on or before December 20, 2026",
   hashtag: "#AviraVenizesBlessedDay",
 
   // Local date/time for live countdown (YYYY-MM-DDTHH:MM:SS)

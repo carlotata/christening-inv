@@ -15,10 +15,10 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/styles/index.css" />
-  <link rel="stylesheet" href="styles.css?v=20261213c" />
+  <link rel="stylesheet" href="styles.css?v=20261213d" />
   <style>
     .dash-page {
-      min-height: 100vh;
+      min-height: 100svh;
       padding: 2rem 1.25rem 3.5rem;
       max-width: 960px;
       margin-inline: auto;
@@ -69,7 +69,7 @@
       display: grid;
       place-items: center;
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
     }
 
     .pin-eye-btn:hover {
@@ -162,7 +162,7 @@
       padding: 1.15rem;
       background: var(--bg-cream);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      border-radius: var(--radius-card);
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
@@ -214,7 +214,7 @@
     }
 
     .gen-qr-box img {
-      border-radius: 10px;
+      border-radius: var(--radius-card);
       border: 1px solid var(--border-subtle);
       background: #FFFFFF;
       padding: 8px;
@@ -223,6 +223,7 @@
     .gen-url {
       width: 100%;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: slashed-zero tabular-nums;
       font-size: 0.82rem;
       padding: 0.6rem 0.75rem;
       border-radius: var(--radius-control);
@@ -295,7 +296,7 @@
       width: 40px;
       height: 40px;
       padding: 0;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       border: none;
       background: transparent;
       color: var(--text-secondary);
@@ -430,7 +431,7 @@
     .guest-wish-box {
       padding: 0.75rem 0.95rem;
       background: var(--bg-cream);
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       border: 1px solid rgba(140, 107, 45, 0.14);
       display: flex;
       justify-content: space-between;
@@ -445,6 +446,9 @@
       font-size: 1.08rem;
       color: var(--text-primary);
       overflow-wrap: anywhere;
+      hanging-punctuation: first last;
+      text-indent: -0.38em;
+      padding-left: 0.38em;
       flex: 1 1 180px;
     }
 
@@ -616,7 +620,7 @@
 
     .dash-banner {
       padding: 0.85rem 1rem;
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       background: var(--gold-soft);
       color: var(--gold-deep);
       font-size: 0.88rem;
@@ -638,7 +642,7 @@
         outline: none;
         border-radius: 0;
         box-shadow: none;
-        min-height: 100vh;
+        min-height: 100svh;
         padding: 1.5rem 1.15rem 3rem;
       }
 
@@ -685,7 +689,7 @@
       min-width: 175px;
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      border-radius: var(--radius-card);
       box-shadow: var(--shadow-soft);
       padding: 0.35rem;
       display: flex;
@@ -703,7 +707,7 @@
       text-align: left;
       background: transparent;
       border: none;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       padding: 0.6rem 0.8rem;
       font-family: var(--font-body);
       font-size: 0.88rem;
@@ -879,7 +883,7 @@
     .vc {
       background: var(--bg-ivory) !important;
       border: 1px solid var(--border-subtle) !important;
-      border-radius: 14px !important;
+      border-radius: var(--radius-card) !important;
       box-shadow: var(--shadow-soft) !important;
       font-family: var(--font-body) !important;
       z-index: 1000 !important;
@@ -908,7 +912,7 @@
       padding: 1.1rem 1.2rem;
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      border-radius: 14px;
+      border-radius: var(--radius-card);
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
@@ -924,7 +928,7 @@
 
     .skeleton-line.w-45 { width: 45%; height: 18px; }
     .skeleton-line.w-30 { width: 30%; height: 12px; }
-    .skeleton-line.w-100 { width: 100%; height: 34px; border-radius: 10px; }
+    .skeleton-line.w-100 { width: 100%; height: 34px; border-radius: var(--radius-control); }
 
     @keyframes skeletonPulse {
       0% { background-position: 200% 0; }
@@ -950,7 +954,7 @@
 
       .print-qr-card {
         border: 1px solid #C5A059;
-        border-radius: 10px;
+        border-radius: var(--radius-card);
         padding: 14px;
         text-align: center;
         break-inside: avoid;
@@ -1106,7 +1110,7 @@
             <button type="button" id="close-qr-btn" class="bulk-close-btn" aria-label="Close QR modal">&times;</button>
           </div>
           <div class="gen-qr-box">
-            <img id="gen-qr-img" src="" alt="Invitation QR Code" width="184" height="184" />
+            <img id="gen-qr-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='184'/%3E" alt="Invitation QR Code" width="184" height="184" />
             <button type="button" id="download-qr-btn" class="btn btn-outline btn-sm">
               Save Invite Card (PNG)
             </button>
@@ -1233,7 +1237,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/index.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
-  <script src="config.js?v=20261213c"></script>
+  <script src="config.js?v=20261213d"></script>
   <script>
     const CFG = window.CONFIG || {};
     if (CFG.theme) document.documentElement.dataset.theme = CFG.theme;
