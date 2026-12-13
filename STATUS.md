@@ -6,6 +6,7 @@
 **Repo:** `https://github.com/carlotata/christening-inv.git` (`main`)
 
 ## Recently Completed
+- **Precious Moments Media Showcase (`ef1f2aa`):** Added Avira's 4 unique studio portraits (`avira-1-little-angel.jpg` .. `avira-4-avira-venize.jpg`) and web-optimized 12s vertical keepsake video (`avira-giggle.mp4` + `avira-giggle-poster.jpg`) to an editorial bento gallery with muted auto-play/pause on scroll, a one-tap `"Tap for Sound"` toggle, and a video-capable lightbox (`?v=20261213b`).
 - **Real Client Details (`Avira Venize Sayon`):** Updated `config.js`, `index.html`, `script.js`, `styles.css`, and `generator.html` with baby name (`Avira Venize Sayon`), parents (`Prince Rayvin & Floressa`), 7 Ninangs + 15 Ninongs, Formal Attire (no color dress code), and single centered 8:00 AM venue (`Our Lady of Consolation Parish`, Bato, Samboan, Cebu) with direct Google Maps link.
 - **Lightbox, Locked Inputs, RSVP Edit & Dashboard Polish:** Fixed responsive gallery lightbox + eliminated lingering focus box on close; locked read-only Full Name (`#rsvp-name`) and link modal URL (`#gen-result-url`) against clicks/focus; boosted `Pending` active pill contrast (`--gold-deep` + `#FFFFFF`); fixed RSVP edit flow (`PATCH /api/rsvp` updating both `status` and `message` + live Guestbook Wishes sync, showing **Edit RSVP** for returning guests); added duplicate-name prevention, **Edit Guest** modal, and `"No message"` display in Host Dashboard.
 - **Clean Root Invite URLs (`2b2b495`):** Updated `generator.html` so generated links, QR codes, and copied messages use `https://avira-venice.vercel.app/?t=...&n=...` instead of `/index.html?t=...`.
@@ -18,5 +19,5 @@
 
 ## Next 1–3 Steps
 1. Paste `https://avira-venice.vercel.app/` into [Meta Sharing Debugger](https://developers.facebook.com/tools/debug/) and click **Scrape Again** to confirm `og-cover.jpg` appears in Messenger.
-2. Replace placeholder baby/parents/ninongs/venue details in `config.js` and add the 6 real baby photos to `assets/` once received from the client.
+2. **Completed:** Client details, 4 studio portraits, and 12s keepsake video are live in `config.js` and `assets/`. *(Optional: run a final 17-point design polish pass if desired.)*
 3. After the christening (`2026-12-20`), set `DASHBOARD_DISABLED=true` in Vercel environment variables to archive the Host Dashboard.
