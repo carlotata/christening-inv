@@ -31,6 +31,8 @@ async function getDb() {
     `;
     await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE`;
     await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS checked_in BOOLEAN NOT NULL DEFAULT FALSE`;
+    await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS submission_count INTEGER NOT NULL DEFAULT 0`;
+    await sql`UPDATE guests SET submission_count = 1 WHERE status IN ('yes', 'no') AND submission_count = 0`;
     schemaReady = true;
   }
   return sql;

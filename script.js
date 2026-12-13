@@ -268,10 +268,12 @@ function initEnvelopeIntro() {
     spawnWaterRipples(overlay, seal);
     trigger.classList.add("is-opening");
     window.setTimeout(() => {
+      document.body.classList.add("blessing-start");
+    }, 460);
+    window.setTimeout(() => {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
-      document.body.classList.add("blessing-start");
-    }, 680);
+    }, 540);
   };
 
   trigger.addEventListener("click", openInvitation);
@@ -468,6 +470,12 @@ function renderEvents() {
         `${evt.venue} ${evt.address}`
       )}`;
 
+    const embedUrl =
+      evt.mapEmbedUrl ||
+      `https://www.google.com/maps?q=${encodeURIComponent(
+        evt.mapsQuery || `${evt.venue}, ${evt.address}`
+      )}&z=16&output=embed`;
+
     card.innerHTML = `
       <div class="event-card-top">
         <div class="event-icon-wrap" aria-hidden="true">${iconSvg}</div>
@@ -478,16 +486,45 @@ function renderEvents() {
         <p class="event-notes">${escapeHtml(evt.notes)}</p>
       </div>
       <div class="event-actions">
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+          Get Directions
+        </a>
         <button type="button" class="btn btn-outline btn-sm add-ics-btn" data-event-id="${escapeHtml(evt.id)}">
           Add to Calendar
         </button>
-        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-          Open Google Maps
-        </a>
       </div>
     `;
 
     grid.appendChild(card);
+
+    if (CONFIG.events.length === 1) {
+      const mapPanel = document.createElement("aside");
+      mapPanel.className = "event-map-panel reveal";
+      mapPanel.setAttribute("data-stagger", "");
+      mapPanel.style.setProperty("--i", "1");
+      mapPanel.setAttribute("aria-label", `Google Map of ${evt.venue}`);
+      mapPanel.innerHTML = `
+        <div class="event-map-frame">
+          <iframe
+            src="${escapeHtml(embedUrl)}"
+            title="Map showing ${escapeHtml(evt.venue)}"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div class="event-map-bar">
+          <span class="event-map-caption">${escapeHtml(evt.venue)} · ${escapeHtml(evt.address)}</span>
+          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="event-map-link">
+            <span>Open in Maps</span>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M5 11L11 5M11 5H6.2M11 5V9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+      `;
+      grid.appendChild(mapPanel);
+    }
   });
 
   grid.querySelectorAll(".add-ics-btn").forEach((btn) => {
@@ -536,27 +573,90 @@ function downloadICS(evt) {
 }
 
 /* ==========================================================================
-   Godparents Grid
+   Godparents Grid (Paginated — 7 per page)
    ========================================================================== */
+const GODPARENTS_PER_PAGE = 7;
+
+function setupGodparentColumn({ items, listId, countId, pagerId, label }) {
+  const listEl = document.getElementById(listId);
+  const countEl = document.getElementById(countId);
+  const pagerEl = document.getElementById(pagerId);
+  if (!listEl) return;
+
+  const list = Array.isArray(items) ? items : [];
+  if (countEl) {
+    countEl.textContent = `${list.length} ${label}`;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(list.length / GODPARENTS_PER_PAGE));
+  let currentPage = 1;
+  let hasPagedOnce = false;
+
+  const renderPage = () => {
+    const start = (currentPage - 1) * GODPARENTS_PER_PAGE;
+    const slice = list.slice(start, start + GODPARENTS_PER_PAGE);
+
+    listEl.innerHTML = slice
+      .map((name, i) => {
+        const cls = hasPagedOnce ? "gp-item-enter" : "reveal";
+        return `<li class="${cls}" data-stagger style="--i:${i}">${escapeHtml(name)}</li>`;
+      })
+      .join("");
+
+    if (!pagerEl) return;
+    if (totalPages <= 1) {
+      pagerEl.hidden = true;
+      pagerEl.innerHTML = "";
+      return;
+    }
+
+    pagerEl.hidden = false;
+    pagerEl.innerHTML = `
+      <button type="button" class="gp-page-btn" data-dir="-1" ${currentPage <= 1 ? "disabled" : ""} aria-label="Previous ${escapeHtml(label)} page">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M9.75 3.75L5.5 8L9.75 12.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Prev</span>
+      </button>
+      <span class="gp-page-status" aria-live="polite">Page ${currentPage} of ${totalPages}</span>
+      <button type="button" class="gp-page-btn" data-dir="1" ${currentPage >= totalPages ? "disabled" : ""} aria-label="Next ${escapeHtml(label)} page">
+        <span>Next</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M6.25 3.75L10.5 8L6.25 12.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    `;
+
+    pagerEl.querySelectorAll(".gp-page-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dir = Number(btn.dataset.dir) || 0;
+        const next = currentPage + dir;
+        if (next < 1 || next > totalPages) return;
+        currentPage = next;
+        hasPagedOnce = true;
+        renderPage();
+      });
+    });
+  };
+
+  renderPage();
+}
+
 function renderGodparents() {
-  const ninongsEl = document.getElementById("ninongs-list");
-  const ninangsEl = document.getElementById("ninangs-list");
-  if (ninongsEl) {
-    ninongsEl.innerHTML = CONFIG.godparents.ninongs
-      .map(
-        (name, i) =>
-          `<li class="reveal" data-stagger style="--i:${i}">${escapeHtml(name)}</li>`
-      )
-      .join("");
-  }
-  if (ninangsEl) {
-    ninangsEl.innerHTML = CONFIG.godparents.ninangs
-      .map(
-        (name, i) =>
-          `<li class="reveal" data-stagger style="--i:${i}">${escapeHtml(name)}</li>`
-      )
-      .join("");
-  }
+  setupGodparentColumn({
+    items: CONFIG.godparents.ninongs,
+    listId: "ninongs-list",
+    countId: "ninongs-count",
+    pagerId: "ninongs-pager",
+    label: "Godfathers",
+  });
+  setupGodparentColumn({
+    items: CONFIG.godparents.ninangs,
+    listId: "ninangs-list",
+    countId: "ninangs-count",
+    pagerId: "ninangs-pager",
+    label: "Godmothers",
+  });
 }
 
 /* ==========================================================================
@@ -911,12 +1011,27 @@ function initRSVPForm() {
   if (!form || !thankyou || !nameInput) return;
 
   const MAX_SUBMISSIONS = Number(CONFIG.maxSubmissionsPerDevice) || 0;
+  const msgInputEl = document.getElementById("rsvp-message");
+  const msgCountEl = document.getElementById("rsvp-msg-count");
+  const tryBannerEl = document.getElementById("rsvp-try-banner");
+  const thankyouMsgBox = document.getElementById("thankyou-message-box");
+  const thankyouTryCounter = document.getElementById("thankyou-try-counter");
   const helperNote = form.querySelector(".rsvp-helper-note");
+
+  const syncCharCount = () => {
+    if (!msgCountEl || !msgInputEl) return;
+    msgCountEl.textContent = `${msgInputEl.value.length} / 500`;
+  };
+  msgInputEl?.addEventListener("input", syncCharCount);
+  syncCharCount();
+
   if (helperNote) {
     helperNote.textContent =
-      MAX_SUBMISSIONS > 0
-        ? `Confirm RSVP sends your response directly to the parents' Gmail (up to ${MAX_SUBMISSIONS} tries per device).`
-        : "Confirm RSVP sends your response directly to the parents' Gmail.";
+      MAX_SUBMISSIONS === 2
+        ? "Sends directly to the parents (2 tries total — 1 initial RSVP + 1 final edit)."
+        : MAX_SUBMISSIONS > 0
+          ? `Sends directly to the parents (up to ${MAX_SUBMISSIONS} tries).`
+          : "Sends directly to the parents' Gmail.";
   }
 
   const getLockState = () => {
@@ -930,21 +1045,91 @@ function initRSVPForm() {
     }
   };
 
-  const updateRetryButton = (count) => {
-    if (!anotherBtn) return;
+  const getUsedTries = () => {
     if (activeInviteToken && serverInviteResponded) {
-      anotherBtn.textContent = "Edit RSVP";
-      anotherBtn.hidden = false;
-      return;
+      return Math.max(Number(serverInviteResponded.submission_count) || 1, getLockState().count || 1);
     }
+    return getLockState().count || 0;
+  };
+
+  const renderRecordedMessageBox = (messageText, remainingTries) => {
+    if (!thankyouMsgBox) return;
+    const clean = (messageText || "").trim();
+    thankyouMsgBox.hidden = false;
+    if (clean) {
+      thankyouMsgBox.classList.remove("is-empty");
+      thankyouMsgBox.innerHTML = `
+        <div class="thankyou-msg-head">
+          <span class="thankyou-msg-label">Your Message</span>
+          <span class="thankyou-msg-pill is-saved">Saved to Guestbook</span>
+        </div>
+        <p class="thankyou-msg-quote">“${escapeHtml(clean)}”</p>
+      `;
+    } else {
+      thankyouMsgBox.classList.add("is-empty");
+      const emptyHint =
+        MAX_SUBMISSIONS <= 0 || remainingTries > 0
+          ? "No message included yet — use your final edit below if you'd like to add a blessing."
+          : "No message was included with your RSVP.";
+      thankyouMsgBox.innerHTML = `
+        <div class="thankyou-msg-head">
+          <span class="thankyou-msg-label">Your Message</span>
+          <span class="thankyou-msg-pill">No Message</span>
+        </div>
+        <p class="thankyou-msg-empty">${escapeHtml(emptyHint)}</p>
+      `;
+    }
+  };
+
+  window.__syncRecordedMessageBox = (nextMsg) => {
+    const used = getUsedTries();
+    const remaining = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - used) : 1;
+    renderRecordedMessageBox(nextMsg, remaining);
+  };
+
+  const updateRetryButton = (usedCount) => {
+    const remaining = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - usedCount) : 99;
+
+    if (thankyouTryCounter) {
+      if (MAX_SUBMISSIONS <= 0) {
+        thankyouTryCounter.hidden = true;
+      } else {
+        thankyouTryCounter.hidden = false;
+        thankyouTryCounter.classList.toggle("is-last-try", remaining === 1);
+        thankyouTryCounter.classList.toggle("is-finalized", remaining <= 0);
+        thankyouTryCounter.textContent =
+          remaining <= 0
+            ? `${MAX_SUBMISSIONS} of ${MAX_SUBMISSIONS} tries used · RSVP finalized`
+            : remaining === 1
+              ? `${usedCount} of ${MAX_SUBMISSIONS} tries used · 1 final try remaining`
+              : `${usedCount} of ${MAX_SUBMISSIONS} tries used · ${remaining} tries remaining`;
+      }
+    }
+
+    if (tryBannerEl) {
+      if (MAX_SUBMISSIONS > 0 && remaining === 1 && usedCount >= 1) {
+        tryBannerEl.hidden = false;
+        tryBannerEl.innerHTML = `
+          <span class="try-banner-badge">Last Try · 1 Left</span>
+          <span class="try-banner-text">Final edit (${MAX_SUBMISSIONS} of ${MAX_SUBMISSIONS}) — please review your attendance and message before saving.</span>
+        `;
+      } else {
+        tryBannerEl.hidden = true;
+        tryBannerEl.innerHTML = "";
+      }
+    }
+
+    if (!anotherBtn) return;
     if (MAX_SUBMISSIONS <= 0) {
       anotherBtn.textContent = "Edit RSVP";
       anotherBtn.hidden = false;
       return;
     }
-    const remaining = MAX_SUBMISSIONS - count;
     if (remaining > 0) {
-      anotherBtn.textContent = `Edit RSVP (${remaining} ${remaining === 1 ? "try" : "tries"} left)`;
+      anotherBtn.textContent =
+        remaining === 1
+          ? "Edit RSVP (1 final try left)"
+          : `Edit RSVP (${remaining} tries left)`;
       anotherBtn.hidden = false;
     } else {
       anotherBtn.hidden = true;
@@ -956,9 +1141,18 @@ function initRSVPForm() {
     const status = guest.status || guest.attending || "yes";
     const radio = form.querySelector(`input[name="attending"][value="${status === "no" ? "no" : "yes"}"]`);
     if (radio) radio.checked = true;
-    const msgInput = document.getElementById("rsvp-message");
-    if (msgInput) msgInput.value = guest.message || "";
-    if (gmailBtn) gmailBtn.textContent = "Save RSVP Changes";
+    if (msgInputEl) {
+      msgInputEl.value = guest.message || "";
+      syncCharCount();
+    }
+    const used = getUsedTries();
+    if (gmailBtn) {
+      gmailBtn.textContent =
+        MAX_SUBMISSIONS > 0 && MAX_SUBMISSIONS - used === 1
+          ? "Save Final RSVP Changes"
+          : "Save RSVP Changes";
+    }
+    updateRetryButton(used);
   };
 
   // If invite-only mode is enabled and visitor has no valid personal ?t= token, hide RSVP form
@@ -968,6 +1162,8 @@ function initRSVPForm() {
       summaryEl.textContent =
         "To prevent duplicate responses, RSVP is available exclusively through your personal invitation link. Please message the parents on Facebook if you need your link.";
     }
+    if (thankyouMsgBox) thankyouMsgBox.hidden = true;
+    if (thankyouTryCounter) thankyouTryCounter.hidden = true;
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     if (anotherBtn) anotherBtn.hidden = true;
     form.hidden = true;
@@ -975,20 +1171,23 @@ function initRSVPForm() {
     return;
   }
 
-  // If server says this personal link already responded, show summary with Edit RSVP button
+  // If server says this personal link already responded, show summary + message box + remaining try counter
   if (serverInviteResponded) {
-    if (thankyouHeading) thankyouHeading.textContent = "RSVP Submitted";
+    const used = getUsedTries();
+    const locked = MAX_SUBMISSIONS > 0 && used >= MAX_SUBMISSIONS;
+    const remaining = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - used) : 1;
+    if (thankyouHeading) {
+      thankyouHeading.textContent = locked ? "RSVP Finalized" : "RSVP Submitted";
+    }
     if (summaryEl) {
       summaryEl.textContent =
         serverInviteResponded.status === "yes"
-          ? `Thank you, ${serverInviteResponded.name}! Your RSVP has been confirmed.`
-          : `Thank you for letting us know, ${serverInviteResponded.name}. Your response has been recorded.`;
+          ? `Thank you, ${serverInviteResponded.name}! You responded: Joyfully Accepts.`
+          : `Thank you for letting us know, ${serverInviteResponded.name}. You responded: Regretfully Declines.`;
     }
+    renderRecordedMessageBox(serverInviteResponded.message || "", remaining);
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
-    if (anotherBtn) {
-      anotherBtn.textContent = "Edit RSVP";
-      anotherBtn.hidden = false;
-    }
+    updateRetryButton(used);
     form.hidden = true;
     thankyou.hidden = false;
   } else if (MAX_SUBMISSIONS > 0) {
@@ -997,16 +1196,17 @@ function initRSVPForm() {
     if (initialState.count > 0 && initialState.lastEntry) {
       const saved = initialState.lastEntry;
       const locked = initialState.count >= MAX_SUBMISSIONS;
+      const remaining = Math.max(0, MAX_SUBMISSIONS - initialState.count);
       if (thankyouHeading) {
-        thankyouHeading.textContent = locked ? "RSVP Locked" : "RSVP Already Submitted";
+        thankyouHeading.textContent = locked ? "RSVP Finalized" : "RSVP Submitted";
       }
       if (summaryEl) {
-        summaryEl.textContent = locked
-          ? `Thank you, ${saved.name}! You have reached the maximum of ${MAX_SUBMISSIONS} RSVP submissions on this device. Please message the parents on Facebook for any further changes.`
-          : saved.attending === "yes"
-            ? `Thank you, ${saved.name}! Your RSVP has been recorded.`
-            : `Thank you for letting us know, ${saved.name}. Your response has been recorded.`;
+        summaryEl.textContent =
+          saved.attending === "yes"
+            ? `Thank you, ${saved.name}! You responded: Joyfully Accepts.`
+            : `Thank you for letting us know, ${saved.name}. You responded: Regretfully Declines.`;
       }
+      renderRecordedMessageBox(saved.message || "", remaining);
       if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
       updateRetryButton(initialState.count);
       form.hidden = true;
@@ -1041,8 +1241,8 @@ function initRSVPForm() {
     if (isSubmitting) return;
 
     const isEditingPersonal = Boolean(activeInviteToken && serverInviteResponded);
-    const currentState = getLockState();
-    if (!isEditingPersonal && MAX_SUBMISSIONS > 0 && currentState.count >= MAX_SUBMISSIONS) return;
+    const usedBefore = getUsedTries();
+    if (MAX_SUBMISSIONS > 0 && usedBefore >= MAX_SUBMISSIONS) return;
 
     const name = nameInput.value.trim().replace(/\s+/g, " ");
     const nameParts = name.split(" ").filter((p) => p.length >= 2);
@@ -1079,7 +1279,7 @@ function initRSVPForm() {
       createdAt: new Date().toISOString(),
     };
 
-    const nextCount = currentState.count + 1;
+    const nextCount = usedBefore + 1;
     saveToStorageList(STORAGE_KEYS.rsvps, entry);
     try {
       localStorage.setItem(
@@ -1100,6 +1300,11 @@ function initRSVPForm() {
         // Ignore storage errors
       }
       renderWishes();
+    } else {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.myWish);
+      } catch {}
+      renderWishes();
     }
 
     if (thankyouHeading) {
@@ -1112,10 +1317,12 @@ function initRSVPForm() {
     if (summaryEl) {
       summaryEl.textContent =
         attending === "yes"
-          ? `We have recorded your RSVP for ${name}. We look forward to celebrating with you!`
-          : `Thank you for letting us know, ${name}. We will keep your warm thoughts in our prayers.`;
+          ? `Thank you, ${name}! You responded: Joyfully Accepts.`
+          : `Thank you for letting us know, ${name}. You responded: Regretfully Declines.`;
     }
 
+    const remainingAfter = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - nextCount) : 1;
+    renderRecordedMessageBox(message, remainingAfter);
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     updateRetryButton(nextCount);
 
@@ -1157,9 +1364,25 @@ function initRSVPForm() {
           });
           const data = await res.json().catch(() => ({}));
           sent = Boolean(res.ok && data.success);
-          if (sent && activeInviteToken) {
-            serverInviteResponded = { name, status: attending, message };
-            updateRetryButton(nextCount);
+          if (res.status === 429 && data.submission_count) {
+            serverInviteResponded = {
+              name,
+              status: attending,
+              message,
+              submission_count: Number(data.submission_count) || MAX_SUBMISSIONS,
+            };
+            updateRetryButton(serverInviteResponded.submission_count);
+          } else if (sent && activeInviteToken) {
+            const syncedCount = Number(data.submission_count) || nextCount;
+            serverInviteResponded = {
+              name,
+              status: attending,
+              message,
+              submission_count: syncedCount,
+            };
+            const rem = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - syncedCount) : 1;
+            renderRecordedMessageBox(message, rem);
+            updateRetryButton(syncedCount);
             await loadSharedWishes();
           }
         } else if (CONFIG.rsvpMode === "web3forms" && CONFIG.web3formsKey) {
@@ -1235,8 +1458,9 @@ function initRSVPForm() {
   messengerBtn?.addEventListener("click", () => handleRSVP("messenger"));
 
   anotherBtn?.addEventListener("click", () => {
+    const used = getUsedTries();
+    if (MAX_SUBMISSIONS > 0 && used >= MAX_SUBMISSIONS) return;
     const isEditingPersonal = Boolean(activeInviteToken && serverInviteResponded);
-    if (!isEditingPersonal && MAX_SUBMISSIONS > 0 && getLockState().count >= MAX_SUBMISSIONS) return;
     if (copyToast) copyToast.hidden = true;
     if (isEditingPersonal) {
       prefillEditForm(serverInviteResponded);
@@ -1417,6 +1641,9 @@ function renderWishes() {
           });
           if (res.ok) {
             if (serverInviteResponded) serverInviteResponded.message = nextMsg;
+            if (typeof window.__syncRecordedMessageBox === "function") {
+              window.__syncRecordedMessageBox(nextMsg);
+            }
             try {
               if (nextMsg) {
                 localStorage.setItem(

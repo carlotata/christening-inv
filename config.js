@@ -18,8 +18,8 @@ window.CONFIG = {
   rsvpMode: "resend",
   // Set to true so only guests with a valid personal ?t= link can submit an RSVP
   requirePersonalInvite: true,
-  // Set to 0 for unlimited testing; set to 3 before launching to guests
-  maxSubmissionsPerDevice: 3,
+  // Set to 0 for unlimited testing; set to 2 before launching to guests (1 initial RSVP + 1 final edit)
+  maxSubmissionsPerDevice: 2,
   web3formsKey: "61d17261-10c9-4873-8fb4-d13315465891",
 
   babyFullName: "Avira Venize Sayon",
@@ -55,6 +55,8 @@ window.CONFIG = {
       address: "Bato, Samboan, Cebu",
       notes: "Please arrive 15 minutes early for the candle and blessing assembly.",
       mapsQuery: "Our Lady of Consolation Parish Bato Samboan Cebu",
+      mapEmbedUrl:
+        "https://www.google.com/maps?q=Our+Lady+of+Consolation+Parish,+Bato,+Samboan,+Cebu&ll=9.4638557,123.3001781&z=16&output=embed",
       mapsUrl:
         "https://www.google.com/maps/place/Our+Lady+of+Consolation+Parish+-+Bato,+Samboan/@9.4638644,123.2975988,981m/data=!3m1!1e3!4m10!1m2!2m1!1sbato+samboan+google+map+church!3m6!1s0x33ab771eec4b03af:0x7753039ffd6a7564!8m2!3d9.4638557!4d123.3001781!15sCh5iYXRvIHNhbWJvYW4gZ29vZ2xlIG1hcCBjaHVyY2giA4gBAZIBD2NhdGhvbGljX2NodXJjaOABAA!16s%2Fg%2F11c37hs306?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
     },

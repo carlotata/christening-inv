@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
     }
 
     const rows = await sql`
-      SELECT name, status, message, expires_at, responded_at
+      SELECT name, status, message, expires_at, responded_at, submission_count
       FROM guests
       WHERE token = ${token}
       LIMIT 1
@@ -45,6 +45,7 @@ module.exports = async function handler(req, res) {
         status: guest.status,
         message: guest.message || "",
         expires_at: expStr,
+        submission_count: Number(guest.submission_count) || (isResponded ? 1 : 0),
       },
     });
   } catch {

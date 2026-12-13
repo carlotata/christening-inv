@@ -29,7 +29,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Great+Vibes&family=Inter:wght@300;400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213b" />
+  <link rel="stylesheet" href="styles.css?v=20261213c" />
 </head>
 <body>
   <!-- Expired Invitation Overlay (shown only when ?invite= token is past its expiry date) -->
@@ -78,7 +78,7 @@
           <span class="envelope-card-border">
             <span class="envelope-card-label">Christening of</span>
             <span class="envelope-card-name" id="env-baby-name">Avira Venize</span>
-            <span class="envelope-card-date" id="env-event-date">February 14, 2027</span>
+            <span class="envelope-card-date" id="env-event-date">December 20, 2026</span>
           </span>
         </span>
 
@@ -253,7 +253,7 @@
       <div class="container">
         <div class="section-header reveal">
           <h2 id="details-heading">When &amp; Where</h2>
-          <p class="section-subtitle">Join us for the sacred rite and luncheon celebration</p>
+          <p class="section-subtitle">Join us in prayer at Our Lady of Consolation Parish</p>
         </div>
 
         <div class="events-grid" id="events-grid">
@@ -272,27 +272,35 @@
 
         <div class="godparents-columns">
           <div class="godparents-group reveal">
-            <h3 class="godparents-group-title">
-              <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-                <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
-                <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
-              </svg>
-              Ninongs (Godfathers)
-            </h3>
+            <div class="godparents-group-head">
+              <h3 class="godparents-group-title">
+                <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
+                  <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
+                </svg>
+                Ninongs (Godfathers)
+              </h3>
+              <span class="godparents-count" id="ninongs-count"></span>
+            </div>
             <ul class="godparents-list" id="ninongs-list"></ul>
+            <div class="godparents-pager" id="ninongs-pager" hidden></div>
           </div>
 
           <div class="godparents-group reveal">
-            <h3 class="godparents-group-title">
-              <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-                <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
-                <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
-              </svg>
-              Ninangs (Godmothers)
-            </h3>
+            <div class="godparents-group-head">
+              <h3 class="godparents-group-title">
+                <svg class="mini-branch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19 C9 13, 14 9, 20 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                  <path d="M10 13 C8 9, 10 6, 13 7 C13 10, 12 12, 10 13Z" stroke="currentColor" stroke-width="1.1" />
+                  <path d="M13 11 C17 11, 19 13, 18 16 C15 16, 14 14, 13 11Z" stroke="currentColor" stroke-width="1.1" />
+                </svg>
+                Ninangs (Godmothers)
+              </h3>
+              <span class="godparents-count" id="ninangs-count"></span>
+            </div>
             <ul class="godparents-list" id="ninangs-list"></ul>
+            <div class="godparents-pager" id="ninangs-pager" hidden></div>
           </div>
         </div>
       </div>
@@ -397,17 +405,24 @@
             </fieldset>
 
             <div class="form-field">
-              <label for="rsvp-message">Blessing or Message for Avira Venize</label>
+              <div class="field-label-row">
+                <label for="rsvp-message">Message for Avira Venize</label>
+                <div class="field-label-meta">
+                  <span class="field-hint-pill">Optional · Guestbook</span>
+                  <span class="field-char-count" id="rsvp-msg-count" aria-live="off">0 / 500</span>
+                </div>
+              </div>
               <textarea
                 id="rsvp-message"
                 name="message"
                 rows="3"
                 maxlength="500"
-                placeholder="Share a short prayer, wish, or dietary note..."
+                placeholder="Write a short prayer or wish for Avira Venize..."
               ></textarea>
             </div>
 
             <div class="form-actions">
+              <div id="rsvp-try-banner" class="rsvp-try-banner" hidden></div>
               <div class="rsvp-send-buttons">
                 <button type="button" id="rsvp-gmail-btn" class="btn btn-primary">
                   Confirm RSVP (Auto-Email)
@@ -417,7 +432,7 @@
                 </button>
               </div>
               <p class="rsvp-helper-note">
-                Confirm RSVP sends your response directly to the parents' Gmail (up to 3 tries per device).
+                Sends directly to the parents (2 tries total — 1 initial RSVP + 1 final edit).
               </p>
             </div>
           </form>
@@ -431,14 +446,16 @@
             </div>
             <h3 id="thankyou-heading">Thank You for Responding!</h3>
             <p id="thankyou-summary"></p>
+            <div id="thankyou-message-box" class="thankyou-message-box" hidden></div>
             <p id="copy-toast" class="copy-toast" hidden></p>
             <div class="thankyou-actions">
+              <p id="thankyou-try-counter" class="thankyou-try-counter" hidden></p>
               <div class="rsvp-send-buttons">
+                <button type="button" id="rsvp-another-btn" class="btn btn-primary btn-sm" hidden>Edit RSVP (1 final try left)</button>
                 <a id="thankyou-messenger" class="btn btn-outline btn-sm" href="https://www.facebook.com/tooth.less.380743" target="_blank" rel="noopener noreferrer">
                   Message on Facebook
                 </a>
               </div>
-              <button type="button" id="rsvp-another-btn" class="mailto-link link-btn" hidden>Update Response</button>
             </div>
           </div>
         </div>
@@ -502,7 +519,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="config.js?v=20261213b" defer></script>
-  <script src="script.js?v=20261213b" defer></script>
+  <script src="config.js?v=20261213c" defer></script>
+  <script src="script.js?v=20261213c" defer></script>
 </body>
 </html>

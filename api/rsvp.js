@@ -118,7 +118,7 @@ module.exports = async function handler(req, res) {
     return res.status(429).json({ error: "Too many RSVP attempts. Please try again later." });
   }
 
-  // Allow a personally invited guest (?t=token) to edit their RSVP (status and/or message) without re-emailing
+  // Allow a personally invited guest (?t=token) to edit their RSVP (status and/or message) up to 2 total tries
   if (req.method === "PATCH") {
     const { token, attending, message } = req.body || {};
     const cleanToken = typeof token === "string" ? token.trim().slice(0, 40) : "";
@@ -130,23 +130,46 @@ module.exports = async function handler(req, res) {
     try {
       const sql = await getDb();
       if (!sql) return res.status(503).json({ error: "Database not configured." });
+
+      const existingRows = await sql`
+        SELECT id, name, status, message, submission_count
+        FROM guests
+        WHERE token = ${cleanToken} AND status IN ('yes', 'no')
+        LIMIT 1
+      `;
+      const existing = existingRows[0];
+      if (!existing) {
+        return res.status(404).json({ error: "Submitted RSVP not found for this link." });
+      }
+      const currentCount = Number(existing.submission_count) || 1;
+      if (hasAttending && currentCount >= 2) {
+        return res.status(429).json({
+          error: "You have already used your final RSVP edit. Please message the parents on Facebook for any changes.",
+          submission_count: currentCount,
+        });
+      }
+
       const rows = hasAttending
         ? await sql`
             UPDATE guests
-            SET status = ${attending}, message = ${cleanMessage}, responded_at = NOW()
-            WHERE token = ${cleanToken} AND status IN ('yes', 'no')
-            RETURNING name, status, message
+            SET status = ${attending},
+                message = ${cleanMessage},
+                submission_count = ${currentCount + 1},
+                responded_at = NOW()
+            WHERE id = ${existing.id}
+            RETURNING name, status, message, submission_count
           `
         : await sql`
             UPDATE guests
             SET message = ${cleanMessage}
-            WHERE token = ${cleanToken} AND status IN ('yes', 'no')
-            RETURNING name, status, message
+            WHERE id = ${existing.id}
+            RETURNING name, status, message, submission_count
           `;
-      if (!rows[0]) {
-        return res.status(404).json({ error: "Submitted RSVP not found for this link." });
-      }
-      return res.status(200).json({ success: true, wish: rows[0] });
+      return res.status(200).json({
+        success: true,
+        wish: rows[0],
+        submission_count: Number(rows[0]?.submission_count) || currentCount,
+      });
     } catch {
       return res.status(500).json({ error: "Failed to update RSVP." });
     }
@@ -208,7 +231,7 @@ module.exports = async function handler(req, res) {
 
       await sql`
         UPDATE guests
-        SET status = ${cleanStatus}, message = ${cleanMessage}, responded_at = NOW()
+        SET status = ${cleanStatus}, message = ${cleanMessage}, submission_count = 1, responded_at = NOW()
         WHERE id = ${existing.id}
       `;
     }

@@ -168,7 +168,7 @@ module.exports = async function handler(req, res) {
         if (status === "pending") {
           await sql`
             UPDATE guests
-            SET status = 'pending', responded_at = NULL, checked_in = FALSE
+            SET status = 'pending', responded_at = NULL, checked_in = FALSE, submission_count = 0
             WHERE id = ${cleanId}
           `;
         } else {
