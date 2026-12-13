@@ -589,7 +589,63 @@ function renderGallery() {
   if (!grid) return;
 
   grid.innerHTML = "";
+  grid.classList.toggle("is-bento", CONFIG.gallery.some((g) => g.featured));
   CONFIG.gallery.forEach((item, index) => {
+    const isVideo = item.type === "video" && item.video;
+    if (isVideo) {
+      const card = document.createElement("div");
+      card.className = "gallery-item gallery-item-featured reveal";
+      card.setAttribute("role", "button");
+      card.tabIndex = 0;
+      card.setAttribute("data-stagger", "");
+      card.style.setProperty("--i", String(index));
+      card.setAttribute("aria-label", `Play keepsake video: ${item.title}`);
+      card.innerHTML = `
+        <div class="gallery-art gallery-video-wrap">
+          <video class="gallery-video" src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline preload="metadata"></video>
+          <button type="button" class="video-sound-btn" aria-pressed="false" aria-label="Turn sound on">
+            <span class="video-sound-label">Tap for Sound</span>
+          </button>
+        </div>
+        <div class="gallery-meta">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.caption)}</span>
+        </div>
+      `;
+      const vid = card.querySelector("video");
+      const soundBtn = card.querySelector(".video-sound-btn");
+      soundBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        if (!vid.muted) vid.play().catch(() => {});
+        soundBtn.setAttribute("aria-pressed", String(!vid.muted));
+        soundBtn.setAttribute("aria-label", vid.muted ? "Turn sound on" : "Mute sound");
+        soundBtn.querySelector(".video-sound-label").textContent = vid.muted ? "Tap for Sound" : "Sound On";
+      });
+      card.addEventListener("click", () => openLightbox(index));
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLightbox(index);
+        }
+      });
+      if ("IntersectionObserver" in window && !prefersReducedMotion()) {
+        new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            const lb = document.getElementById("lightbox");
+            if (en.isIntersecting && (!lb || lb.hidden)) {
+              vid.play().catch(() => {});
+            } else {
+              vid.pause();
+            }
+          });
+        }, { threshold: 0.25 }).observe(card);
+      }
+      grid.appendChild(card);
+      return;
+    }
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "gallery-item reveal";
@@ -597,8 +653,9 @@ function renderGallery() {
     btn.style.setProperty("--i", String(index));
     btn.setAttribute("aria-label", `View keepsake: ${item.title}`);
     const hasPhoto = Boolean(item.image && item.image.trim());
+    const objPos = escapeHtml(item.objectPosition || "center 25%");
     const artHtml = hasPhoto
-      ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+      ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="object-position:${objPos}" />`
       : getMotifSvg(item.motif, item.accent);
     btn.innerHTML = `
       <div class="gallery-art${hasPhoto ? " has-photo" : ""}" style="background:${item.bg}">
@@ -645,6 +702,7 @@ function renderGallery() {
 function openLightbox(index) {
   const lightbox = document.getElementById("lightbox");
   if (!lightbox) return;
+  document.querySelectorAll(".gallery-video").forEach((v) => v.pause());
   lastLightboxTrigger = document.activeElement;
   activeLightboxIndex = index;
   updateLightboxContent();
@@ -668,6 +726,12 @@ function closeLightbox() {
   }
 
   const finishClose = () => {
+    const lv = lightbox.querySelector("#lightbox-media video");
+    if (lv) {
+      lv.pause();
+      lv.removeAttribute("src");
+      lv.load();
+    }
     lightbox.classList.remove("is-open");
     lightbox.hidden = true;
     document.body.style.overflow = "";
@@ -675,6 +739,12 @@ function closeLightbox() {
       lastLightboxTrigger.blur();
     }
     lastLightboxTrigger = null;
+    document.querySelectorAll(".gallery-video").forEach((v) => {
+      const r = v.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight && !prefersReducedMotion()) {
+        v.play().catch(() => {});
+      }
+    });
   };
 
   if (prefersReducedMotion()) {
@@ -705,14 +775,24 @@ function updateLightboxContent() {
   const mediaEl = document.getElementById("lightbox-media");
   if (!item || !mediaEl) return;
 
-  mediaEl.style.background = item.bg;
-  if (item.image && item.image.trim()) {
-    mediaEl.innerHTML = `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" />`;
-    mediaEl.querySelector("img")?.addEventListener("error", () => {
-      mediaEl.innerHTML = getMotifSvg(item.motif, item.accent);
-    });
+  mediaEl.querySelector("video")?.pause();
+  const isVideo = Boolean(item.type === "video" && item.video);
+  mediaEl.classList.toggle("is-video", isVideo);
+
+  if (isVideo) {
+    mediaEl.style.background = "#1E1C1A";
+    mediaEl.innerHTML = `<video src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" controls playsinline autoplay></video>`;
   } else {
-    mediaEl.innerHTML = getMotifSvg(item.motif, item.accent);
+    mediaEl.style.background = item.bg;
+    if (item.image && item.image.trim()) {
+      const objPos = escapeHtml(item.objectPosition || "center 25%");
+      mediaEl.innerHTML = `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" style="object-position:${objPos}" />`;
+      mediaEl.querySelector("img")?.addEventListener("error", () => {
+        mediaEl.innerHTML = getMotifSvg(item.motif, item.accent);
+      });
+    } else {
+      mediaEl.innerHTML = getMotifSvg(item.motif, item.accent);
+    }
   }
   setText("lightbox-title", item.title);
   setText("lightbox-desc", item.caption);
