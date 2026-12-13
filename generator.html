@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/styles/index.css" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261213" />
   <style>
     .dash-page {
       min-height: 100vh;
@@ -1233,7 +1233,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/index.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
-  <script src="config.js"></script>
+  <script src="config.js?v=20261213"></script>
   <script>
     const CFG = window.CONFIG || {};
     if (CFG.theme) document.documentElement.dataset.theme = CFG.theme;
@@ -1455,13 +1455,23 @@
 
       const baby = CFG.babyFullName || "Avira Venize Sayon";
       ctx.fillStyle = "#435D73";
-      ctx.font = "600 44px Georgia, 'Times New Roman', serif";
-      ctx.fillText(baby, w / 2, 206, w - 100);
+      ctx.font = "600 42px Georgia, 'Times New Roman', serif";
+      ctx.fillText(baby, w / 2, 198, w - 100);
+
+      const eventDate = CFG.eventDateDisplay || "Sunday, December 20, 2026 · 8:00 AM";
+      ctx.fillStyle = "#5E5951";
+      ctx.font = "500 15px Inter, Arial, sans-serif";
+      ctx.fillText(eventDate, w / 2, 232);
+
+      const venueLine = CFG.heroVenueSummary || "Our Lady of Consolation Parish · Bato, Samboan";
+      ctx.fillStyle = "#8C6B2D";
+      ctx.font = "500 14px Inter, Arial, sans-serif";
+      ctx.fillText(venueLine, w / 2, 256, w - 100);
 
       // QR frame
-      const qrSize = 310;
+      const qrSize = 290;
       const qrX = (w - qrSize) / 2;
-      const qrY = 256;
+      const qrY = 296;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
       ctx.strokeStyle = "rgba(197, 160, 89, 0.45)";
@@ -1472,16 +1482,16 @@
       // Personalized guest greeting
       ctx.fillStyle = "#5E5951";
       ctx.font = "italic 24px Georgia, 'Times New Roman', serif";
-      ctx.fillText("We invite you,", w / 2, 646);
+      ctx.fillText("We invite you,", w / 2, 656);
 
       ctx.fillStyle = "#2D2A26";
       ctx.font = "600 36px Georgia, 'Times New Roman', serif";
-      ctx.fillText(guestName, w / 2, 696, w - 100);
+      ctx.fillText(guestName, w / 2, 706, w - 100);
 
       // Footer note
       ctx.fillStyle = "#767067";
       ctx.font = "400 16px Inter, Arial, sans-serif";
-      ctx.fillText("Scan the QR code to open your personal invitation", w / 2, 756);
+      ctx.fillText("Scan the QR code to open your personal invitation", w / 2, 766);
 
       return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
