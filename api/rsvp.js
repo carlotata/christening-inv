@@ -118,29 +118,37 @@ module.exports = async function handler(req, res) {
     return res.status(429).json({ error: "Too many RSVP attempts. Please try again later." });
   }
 
-  // Allow a personally invited guest (?t=token) to edit their own guestbook wish without re-emailing
+  // Allow a personally invited guest (?t=token) to edit their RSVP (status and/or message) without re-emailing
   if (req.method === "PATCH") {
-    const { token, message } = req.body || {};
+    const { token, attending, message } = req.body || {};
     const cleanToken = typeof token === "string" ? token.trim().slice(0, 40) : "";
     const cleanMessage = typeof message === "string" ? message.trim().slice(0, 500) : "";
+    const hasAttending = attending === "yes" || attending === "no";
     if (!cleanToken) {
       return res.status(403).json({ error: "Personal invitation token required." });
     }
     try {
       const sql = await getDb();
       if (!sql) return res.status(503).json({ error: "Database not configured." });
-      const rows = await sql`
-        UPDATE guests
-        SET message = ${cleanMessage}
-        WHERE token = ${cleanToken} AND status IN ('yes', 'no')
-        RETURNING name, status, message
-      `;
+      const rows = hasAttending
+        ? await sql`
+            UPDATE guests
+            SET status = ${attending}, message = ${cleanMessage}, responded_at = NOW()
+            WHERE token = ${cleanToken} AND status IN ('yes', 'no')
+            RETURNING name, status, message
+          `
+        : await sql`
+            UPDATE guests
+            SET message = ${cleanMessage}
+            WHERE token = ${cleanToken} AND status IN ('yes', 'no')
+            RETURNING name, status, message
+          `;
       if (!rows[0]) {
         return res.status(404).json({ error: "Submitted RSVP not found for this link." });
       }
       return res.status(200).json({ success: true, wish: rows[0] });
     } catch {
-      return res.status(500).json({ error: "Failed to update message." });
+      return res.status(500).json({ error: "Failed to update RSVP." });
     }
   }
 

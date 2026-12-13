@@ -225,12 +225,15 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.82rem;
       padding: 0.6rem 0.75rem;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       border: 1px solid rgba(140, 107, 45, 0.28);
-      background: var(--bg-ivory);
-      color: var(--text-primary);
+      background: var(--bg-linen);
+      color: var(--text-secondary);
       word-break: break-all;
       resize: none;
+      pointer-events: none;
+      user-select: none;
+      cursor: default;
     }
 
     .gen-actions {
@@ -533,8 +536,8 @@
     }
 
     .status-seg-btn.is-active[data-status="pending"] {
-      background: var(--gold-soft);
-      color: var(--gold-deep);
+      background: var(--gold-deep);
+      color: #FFFFFF;
       font-weight: 600;
     }
 
@@ -554,6 +557,61 @@
       background: var(--sage-deep);
       border-color: var(--sage-deep);
       color: #FFFFFF;
+    }
+
+    .guest-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .guest-no-msg {
+      margin: 0.15rem 0 0;
+      font-size: 0.84rem;
+      font-style: italic;
+      color: var(--text-muted, #8A8379);
+    }
+
+    .edit-modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .edit-modal-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    .edit-modal-form input,
+    .edit-modal-form textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
+      background: var(--bg-cream);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      resize: none;
+    }
+
+    .edit-modal-error {
+      margin: 0;
+      font-size: 0.82rem;
+      color: #9C3A3A;
+      text-align: left;
+    }
+
+    .edit-modal-error[hidden] {
+      display: none;
     }
 
     .dash-banner {
@@ -1053,7 +1111,7 @@
               Save Invite Card (PNG)
             </button>
           </div>
-          <textarea id="gen-result-url" class="gen-url" rows="2" readonly></textarea>
+          <textarea id="gen-result-url" class="gen-url" rows="2" readonly tabindex="-1"></textarea>
           <div class="gen-actions">
             <button type="button" id="copy-msg-btn" class="btn btn-primary btn-sm">Copy Invite Message</button>
             <button type="button" id="copy-link-btn" class="btn btn-outline btn-sm">Copy Link Only</button>
@@ -1147,6 +1205,29 @@
         <button type="button" id="confirm-cancel-btn" class="btn btn-outline btn-sm">Cancel</button>
         <button type="button" id="confirm-ok-btn" class="btn btn-primary btn-sm">Confirm</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Edit Guest Modal -->
+  <div id="edit-guest-modal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="edit-guest-title" hidden>
+    <div id="edit-guest-backdrop" class="confirm-backdrop"></div>
+    <div class="confirm-dialog">
+      <h3 id="edit-guest-title">Edit Guest</h3>
+      <form id="edit-guest-form" class="edit-modal-form" novalidate>
+        <label>
+          Full Name
+          <input type="text" id="edit-guest-name" maxlength="80" autocomplete="off" required />
+        </label>
+        <label>
+          Message / Wish
+          <textarea id="edit-guest-message" rows="3" maxlength="500" placeholder="Optional blessing or note"></textarea>
+        </label>
+        <p id="edit-guest-error" class="edit-modal-error" hidden></p>
+        <div class="confirm-actions">
+          <button type="button" id="edit-guest-cancel" class="btn btn-outline btn-sm">Cancel</button>
+          <button type="submit" id="edit-guest-save" class="btn btn-primary btn-sm">Save Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1372,7 +1453,7 @@
       ctx.font = "500 16px Inter, Arial, sans-serif";
       ctx.fillText("YOU ARE WARMLY INVITED TO THE CHRISTENING OF", w / 2, 148);
 
-      const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
+      const baby = CFG.babyFullName || "Avira Venize Sayon";
       ctx.fillStyle = "#435D73";
       ctx.font = "600 44px Georgia, 'Times New Roman', serif";
       ctx.fillText(baby, w / 2, 206, w - 100);
@@ -1598,7 +1679,10 @@
                     ${g.expires_at ? `Expires ${escapeHtml(g.expires_at)}` : "No expiration"}
                   </p>
                 </div>
-                <button type="button" class="wish-remove-btn row-del-btn" data-id="${escapeHtml(g.id)}" aria-label="Delete ${escapeHtml(g.name)}">Delete</button>
+                <div class="guest-top-actions">
+                  <button type="button" class="wish-remove-btn row-edit-btn" data-id="${escapeHtml(g.id)}" aria-label="Edit ${escapeHtml(g.name)}">Edit</button>
+                  <button type="button" class="wish-remove-btn row-del-btn" data-id="${escapeHtml(g.id)}" aria-label="Delete ${escapeHtml(g.name)}">Delete</button>
+                </div>
               </div>
               ${
                 hasMsg
@@ -1606,7 +1690,7 @@
                        <p class="guest-msg${g.is_public ? "" : " is-hidden-wish"}">“${escapeHtml(g.message)}”</p>
                        <button type="button" class="wish-remove-btn row-wish-toggle" data-id="${escapeHtml(g.id)}" data-public="${g.is_public ? "true" : "false"}">${g.is_public ? "Hide Wish" : "Show Wish"}</button>
                      </div>`
-                  : ""
+                  : `<p class="guest-no-msg">No message</p>`
               }
               <div class="guest-card-footer">
                 <div class="guest-controls-left">
@@ -1662,7 +1746,7 @@
 
       guestListEl.querySelectorAll(".row-copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
+          const baby = CFG.babyFullName || "Avira Venize Sayon";
           const msg = `Hi ${btn.dataset.name}!\n\nYou're warmly invited to the Christening of ${baby}.\n\nHere is your personal invitation link:\n${btn.dataset.url}`;
           try {
             await navigator.clipboard.writeText(msg);
@@ -1675,6 +1759,13 @@
       guestListEl.querySelectorAll(".row-qr-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           showGeneratedLink(btn.dataset.name, btn.dataset.url);
+        });
+      });
+
+      guestListEl.querySelectorAll(".row-edit-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const guest = currentGuests.find((g) => g.id === btn.dataset.id);
+          if (guest) openEditGuestModal(guest);
         });
       });
 
@@ -1702,6 +1793,77 @@
         });
       });
     }
+
+    const editGuestModal = document.getElementById("edit-guest-modal");
+    const editGuestBackdrop = document.getElementById("edit-guest-backdrop");
+    const editGuestForm = document.getElementById("edit-guest-form");
+    const editGuestNameInput = document.getElementById("edit-guest-name");
+    const editGuestMsgInput = document.getElementById("edit-guest-message");
+    const editGuestError = document.getElementById("edit-guest-error");
+    const editGuestCancel = document.getElementById("edit-guest-cancel");
+    const editGuestSave = document.getElementById("edit-guest-save");
+    let editingGuestId = null;
+
+    function openEditGuestModal(guest) {
+      editingGuestId = guest.id;
+      editGuestNameInput.value = guest.name || "";
+      editGuestMsgInput.value = guest.message || "";
+      editGuestError.textContent = "";
+      editGuestError.hidden = true;
+      editGuestModal.hidden = false;
+      editGuestNameInput.focus();
+    }
+
+    function closeEditGuestModal() {
+      editingGuestId = null;
+      editGuestModal.hidden = true;
+    }
+
+    editGuestCancel?.addEventListener("click", closeEditGuestModal);
+    editGuestBackdrop?.addEventListener("click", closeEditGuestModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && editGuestModal && !editGuestModal.hidden) {
+        closeEditGuestModal();
+      }
+    });
+
+    editGuestForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!editingGuestId) return;
+      const name = editGuestNameInput.value.trim().replace(/\s+/g, " ");
+      const parts = name.split(" ").filter((p) => p.length >= 2);
+      if (!name || parts.length < 2) {
+        editGuestError.textContent = "Please enter both First and Last Name.";
+        editGuestError.hidden = false;
+        editGuestNameInput.focus();
+        return;
+      }
+      const message = editGuestMsgInput.value.trim();
+      editGuestError.hidden = true;
+      editGuestSave.disabled = true;
+      editGuestSave.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/admin", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", "x-admin-pin": activePin },
+          body: JSON.stringify({ id: editingGuestId, name, message }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          editGuestError.textContent = data.error || "Could not update guest.";
+          editGuestError.hidden = false;
+          return;
+        }
+        closeEditGuestModal();
+        await loadDashboard();
+      } catch {
+        editGuestError.textContent = "Network error while saving.";
+        editGuestError.hidden = false;
+      } finally {
+        editGuestSave.disabled = false;
+        editGuestSave.textContent = "Save Changes";
+      }
+    });
 
     pinForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1898,7 +2060,7 @@
 
     document.getElementById("copy-msg-btn").addEventListener("click", async () => {
       if (!lastGeneratedUrl) return;
-      const baby = CFG.babyFullName || "Sofia Isabelle Reyes";
+      const baby = CFG.babyFullName || "Avira Venize Sayon";
       const msg = `Hi ${lastGuestName}!\n\nYou're warmly invited to the Christening of ${baby}.\n\nHere is your personal invitation link:\n${lastGeneratedUrl}`;
       try {
         await navigator.clipboard.writeText(msg);

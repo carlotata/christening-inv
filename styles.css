@@ -1159,6 +1159,11 @@ body.js-anim.blessing-instant .hero-actions {
   .events-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .events-grid.is-single {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+  }
 }
 
 .event-card {
@@ -1389,11 +1394,15 @@ body.js-anim.blessing-instant .hero-actions {
   z-index: 1100;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
 }
 
 .lightbox[hidden] {
   display: none;
+}
+
+.lightbox:not(.is-open) {
+  pointer-events: none;
 }
 
 .lightbox-backdrop {
@@ -1402,7 +1411,7 @@ body.js-anim.blessing-instant .hero-actions {
   background: rgba(45, 42, 38, 0.72);
   backdrop-filter: blur(4px);
   opacity: 0;
-  transition: opacity 220ms var(--ease-out);
+  transition: opacity 200ms var(--ease-out);
 }
 
 .lightbox-dialog {
@@ -1410,12 +1419,14 @@ body.js-anim.blessing-instant .hero-actions {
   z-index: 1;
   background: var(--bg-ivory);
   border-radius: var(--radius-card);
-  width: min(540px, 94vw);
-  padding: 1.5rem;
+  width: min(540px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  padding: clamp(1rem, 3.5vw, 1.5rem);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
   opacity: 0;
   transform: scale(0.96);
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
 }
 
 .lightbox.is-open .lightbox-backdrop {
@@ -1443,9 +1454,11 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 .lightbox-media {
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 4 / 3;
+  max-height: min(55dvh, 400px);
   display: grid;
   place-items: center;
 }
@@ -1479,7 +1492,19 @@ body.js-anim.blessing-instant .hero-actions {
 .lightbox-nav {
   display: flex;
   justify-content: space-between;
+  gap: 0.75rem;
   margin-top: 1.15rem;
+}
+
+.lightbox-nav .btn {
+  flex: 1 1 auto;
+  max-width: 150px;
+  justify-content: center;
+}
+
+.gallery-item:focus:not(:focus-visible),
+.lightbox-close:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* ==========================================================================
@@ -1532,6 +1557,10 @@ body.js-anim.blessing-instant .hero-actions {
   flex-wrap: wrap;
   gap: 1rem;
   margin-top: 1.35rem;
+}
+
+.swatch-row[hidden] {
+  display: none;
 }
 
 .swatch-item {
@@ -1649,7 +1678,9 @@ body.js-anim.blessing-instant .hero-actions {
   background: var(--bg-linen);
   color: var(--dusty-blue-deep);
   font-weight: 500;
-  cursor: not-allowed;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
 }
 
 .form-field input::placeholder,

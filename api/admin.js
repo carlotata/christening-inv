@@ -80,8 +80,26 @@ module.exports = async function handler(req, res) {
           return res.status(400).json({ error: "Please provide at least one valid First + Last Name." });
         }
 
-        const createdList = [];
+        const existingRows = await sql`SELECT LOWER(TRIM(name)) AS lname FROM guests`;
+        const seen = new Set(existingRows.map((r) => r.lname));
+        const uniqueNames = [];
+        let skippedDuplicates = 0;
         for (const validName of validNames) {
+          const key = validName.toLowerCase();
+          if (seen.has(key)) {
+            skippedDuplicates++;
+            continue;
+          }
+          seen.add(key);
+          uniqueNames.push(validName);
+        }
+
+        if (!uniqueNames.length) {
+          return res.status(409).json({ error: "All entered guest names are already on the guest list." });
+        }
+
+        const createdList = [];
+        for (const validName of uniqueNames) {
           const id = crypto.randomUUID();
           const token = generateToken();
           const rows = await sql`
@@ -91,13 +109,20 @@ module.exports = async function handler(req, res) {
           `;
           if (rows[0]) createdList.push(formatGuestRow(rows[0]));
         }
-        return res.status(201).json({ guests: createdList, count: createdList.length });
+        return res.status(201).json({ guests: createdList, count: createdList.length, skippedDuplicates });
       }
 
       // Single guest create mode
       const cleanName = cleanFullName(name);
       if (!cleanName) {
         return res.status(400).json({ error: "Please enter both First and Last Name." });
+      }
+
+      const dupCheck = await sql`
+        SELECT id FROM guests WHERE LOWER(TRIM(name)) = LOWER(${cleanName}) LIMIT 1
+      `;
+      if (dupCheck.length > 0) {
+        return res.status(409).json({ error: `"${cleanName}" is already on the guest list.` });
       }
 
       const id = crypto.randomUUID();
@@ -111,10 +136,29 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === "PATCH") {
-      const { id, status, is_public, checked_in } = req.body || {};
+      const { id, name, message, status, is_public, checked_in } = req.body || {};
       const cleanId = typeof id === "string" ? id.trim() : "";
       if (!cleanId) {
         return res.status(400).json({ error: "Missing guest id." });
+      }
+
+      if (name !== undefined) {
+        const cleanName = cleanFullName(name);
+        if (!cleanName) {
+          return res.status(400).json({ error: "Please enter both First and Last Name." });
+        }
+        const dupCheck = await sql`
+          SELECT id FROM guests WHERE LOWER(TRIM(name)) = LOWER(${cleanName}) AND id <> ${cleanId} LIMIT 1
+        `;
+        if (dupCheck.length > 0) {
+          return res.status(409).json({ error: `"${cleanName}" is already on the guest list.` });
+        }
+        await sql`UPDATE guests SET name = ${cleanName} WHERE id = ${cleanId}`;
+      }
+
+      if (message !== undefined) {
+        const cleanMessage = typeof message === "string" ? message.trim().slice(0, 500) : "";
+        await sql`UPDATE guests SET message = ${cleanMessage} WHERE id = ${cleanId}`;
       }
 
       if (status !== undefined) {

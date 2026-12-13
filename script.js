@@ -178,6 +178,7 @@ function applyGuestPersonalization(guestName) {
   if (nameInput) {
     nameInput.value = guestName;
     nameInput.readOnly = true;
+    nameInput.tabIndex = -1;
     nameInput.classList.add("is-locked");
     nameInput.setAttribute("aria-readonly", "true");
   }
@@ -420,7 +421,7 @@ function initCountdown() {
       setCountdownUnitValue(hoursEl, "00", animate);
       setCountdownUnitValue(minsEl, "00", animate);
       setCountdownUnitValue(secsEl, "00", animate);
-      if (statusEl) statusEl.textContent = "Today is Sofia Isabelle's Christening Day!";
+      if (statusEl) statusEl.textContent = `Today is ${CONFIG.babyShortName}'s Christening Day!`;
       isFirstRender = false;
       return;
     }
@@ -449,6 +450,7 @@ function renderEvents() {
   if (!grid) return;
 
   grid.innerHTML = "";
+  grid.classList.toggle("is-single", CONFIG.events.length === 1);
   CONFIG.events.forEach((evt, index) => {
     const card = document.createElement("article");
     card.className = `event-card event-card-${evt.id} reveal`;
@@ -460,9 +462,11 @@ function renderEvents() {
         ? `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M7 9h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 21h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`
         : `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20c4.5-3.2 7-7 7-11a7 7 0 0 0-14 0c0 4 2.5 7.8 7 11Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="9" r="2.2" stroke="currentColor" stroke-width="1.5"/></svg>`;
 
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${evt.venue} ${evt.address}`
-    )}`;
+    const mapsUrl =
+      evt.mapsUrl ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${evt.venue} ${evt.address}`
+      )}`;
 
     card.innerHTML = `
       <div class="event-card-top">
@@ -523,7 +527,8 @@ function downloadICS(evt) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `sofia-${evt.id}.ics`;
+  const safeSlug = (CONFIG.babyShortName || "christening").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  link.download = `${safeSlug}-${evt.id}.ics`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -644,6 +649,7 @@ function openLightbox(index) {
   activeLightboxIndex = index;
   updateLightboxContent();
   lightbox.hidden = false;
+  document.body.style.overflow = "hidden";
   if (prefersReducedMotion()) {
     lightbox.classList.add("is-open");
   } else {
@@ -651,32 +657,41 @@ function openLightbox(index) {
       lightbox.classList.add("is-open");
     });
   }
-  document.getElementById("lightbox-close")?.focus();
 }
 
 function closeLightbox() {
   const lightbox = document.getElementById("lightbox");
   if (!lightbox || lightbox.hidden) return;
 
-  if (prefersReducedMotion()) {
+  if (document.activeElement && lightbox.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+
+  const finishClose = () => {
     lightbox.classList.remove("is-open");
     lightbox.hidden = true;
+    document.body.style.overflow = "";
+    if (lastLightboxTrigger && typeof lastLightboxTrigger.blur === "function") {
+      lastLightboxTrigger.blur();
+    }
+    lastLightboxTrigger = null;
+  };
+
+  if (prefersReducedMotion()) {
+    finishClose();
     return;
   }
 
   lightbox.classList.remove("is-open");
-  const dialog = lightbox.querySelector(".lightbox-dialog");
   let closed = false;
-  const finishClose = () => {
+  const onceFinish = () => {
     if (closed) return;
     closed = true;
-    lightbox.hidden = true;
-    if (lastLightboxTrigger && typeof lastLightboxTrigger.focus === "function") {
-      lastLightboxTrigger.focus();
-    }
+    finishClose();
   };
-  dialog?.addEventListener("transitionend", finishClose, { once: true });
-  window.setTimeout(finishClose, 250);
+  const dialog = lightbox.querySelector(".lightbox-dialog");
+  dialog?.addEventListener("transitionend", onceFinish, { once: true });
+  window.setTimeout(onceFinish, 220);
 }
 
 function shiftLightbox(delta) {
@@ -710,7 +725,15 @@ function renderDressSwatches() {
   const row = document.getElementById("swatch-row");
   if (!row) return;
 
-  row.innerHTML = CONFIG.dressCode.swatches
+  const swatches = CONFIG.dressCode.swatches || [];
+  if (!swatches.length) {
+    row.innerHTML = "";
+    row.hidden = true;
+    return;
+  }
+
+  row.hidden = false;
+  row.innerHTML = swatches
     .map(
       (swatch, i) => `
       <div class="swatch-item reveal" data-stagger style="--i:${i}">
@@ -829,18 +852,33 @@ function initRSVPForm() {
 
   const updateRetryButton = (count) => {
     if (!anotherBtn) return;
+    if (activeInviteToken && serverInviteResponded) {
+      anotherBtn.textContent = "Edit RSVP";
+      anotherBtn.hidden = false;
+      return;
+    }
     if (MAX_SUBMISSIONS <= 0) {
-      anotherBtn.textContent = "Send Another RSVP";
+      anotherBtn.textContent = "Edit RSVP";
       anotherBtn.hidden = false;
       return;
     }
     const remaining = MAX_SUBMISSIONS - count;
     if (remaining > 0) {
-      anotherBtn.textContent = `Update Response (${remaining} ${remaining === 1 ? "try" : "tries"} left)`;
+      anotherBtn.textContent = `Edit RSVP (${remaining} ${remaining === 1 ? "try" : "tries"} left)`;
       anotherBtn.hidden = false;
     } else {
       anotherBtn.hidden = true;
     }
+  };
+
+  const prefillEditForm = (guest) => {
+    if (!guest) return;
+    const status = guest.status || guest.attending || "yes";
+    const radio = form.querySelector(`input[name="attending"][value="${status === "no" ? "no" : "yes"}"]`);
+    if (radio) radio.checked = true;
+    const msgInput = document.getElementById("rsvp-message");
+    if (msgInput) msgInput.value = guest.message || "";
+    if (gmailBtn) gmailBtn.textContent = "Save RSVP Changes";
   };
 
   // If invite-only mode is enabled and visitor has no valid personal ?t= token, hide RSVP form
@@ -857,24 +895,24 @@ function initRSVPForm() {
     return;
   }
 
-  // If server says this personal link already responded, lock across all devices
+  // If server says this personal link already responded, show summary with Edit RSVP button
   if (serverInviteResponded) {
-    if (thankyouHeading) thankyouHeading.textContent = "RSVP Already Submitted";
+    if (thankyouHeading) thankyouHeading.textContent = "RSVP Submitted";
     if (summaryEl) {
       summaryEl.textContent =
         serverInviteResponded.status === "yes"
-          ? `Thank you, ${serverInviteResponded.name}! Your RSVP has already been confirmed.`
-          : `Thank you for letting us know, ${serverInviteResponded.name}. Your response has already been recorded.`;
+          ? `Thank you, ${serverInviteResponded.name}! Your RSVP has been confirmed.`
+          : `Thank you for letting us know, ${serverInviteResponded.name}. Your response has been recorded.`;
     }
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
-    if (anotherBtn) anotherBtn.hidden = true;
+    if (anotherBtn) {
+      anotherBtn.textContent = "Edit RSVP";
+      anotherBtn.hidden = false;
+    }
     form.hidden = true;
     thankyou.hidden = false;
-    return;
-  }
-
-  // Enforce per-device submission limit only when maxSubmissionsPerDevice > 0
-  if (MAX_SUBMISSIONS > 0) {
+  } else if (MAX_SUBMISSIONS > 0) {
+    // Enforce per-device submission limit only when maxSubmissionsPerDevice > 0 and no server token state
     const initialState = getLockState();
     if (initialState.count > 0 && initialState.lastEntry) {
       const saved = initialState.lastEntry;
@@ -922,8 +960,9 @@ function initRSVPForm() {
   const handleRSVP = async (channel) => {
     if (isSubmitting) return;
 
+    const isEditingPersonal = Boolean(activeInviteToken && serverInviteResponded);
     const currentState = getLockState();
-    if (MAX_SUBMISSIONS > 0 && currentState.count >= MAX_SUBMISSIONS) return;
+    if (!isEditingPersonal && MAX_SUBMISSIONS > 0 && currentState.count >= MAX_SUBMISSIONS) return;
 
     const name = nameInput.value.trim().replace(/\s+/g, " ");
     const nameParts = name.split(" ").filter((p) => p.length >= 2);
@@ -1016,20 +1055,33 @@ function initRSVPForm() {
         if (CONFIG.rsvpMode === "resend") {
           const website = document.getElementById("rsvp-website")?.value || "";
           const res = await fetch("/api/rsvp", {
-            method: "POST",
+            method: isEditingPersonal ? "PATCH" : "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-              babyName: CONFIG.babyFullName,
-              name,
-              attending,
-              guests: "1",
-              message,
-              website,
-              token: activeInviteToken || undefined,
-            }),
+            body: JSON.stringify(
+              isEditingPersonal
+                ? {
+                    token: activeInviteToken,
+                    attending,
+                    message,
+                  }
+                : {
+                    babyName: CONFIG.babyFullName,
+                    name,
+                    attending,
+                    guests: "1",
+                    message,
+                    website,
+                    token: activeInviteToken || undefined,
+                  }
+            ),
           });
           const data = await res.json().catch(() => ({}));
           sent = Boolean(res.ok && data.success);
+          if (sent && activeInviteToken) {
+            serverInviteResponded = { name, status: attending, message };
+            updateRetryButton(nextCount);
+            await loadSharedWishes();
+          }
         } else if (CONFIG.rsvpMode === "web3forms" && CONFIG.web3formsKey) {
           const res = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
@@ -1062,7 +1114,9 @@ function initRSVPForm() {
         }
 
         if (sent && copyToast) {
-          copyToast.textContent = "Your RSVP has been sent directly to the parents' Gmail!";
+          copyToast.textContent = isEditingPersonal
+            ? "Your RSVP changes have been saved!"
+            : "Your RSVP has been sent directly to the parents' Gmail!";
           copyToast.hidden = false;
         } else if (copyToast) {
           copyToast.textContent = "RSVP saved! You can also tap Message on Facebook below if needed.";
@@ -1079,7 +1133,9 @@ function initRSVPForm() {
     isSubmitting = false;
     if (gmailBtn) {
       gmailBtn.disabled = false;
-      gmailBtn.textContent = "Confirm RSVP (Auto-Email)";
+      gmailBtn.textContent = activeInviteToken && serverInviteResponded
+        ? "Save RSVP Changes"
+        : "Confirm RSVP (Auto-Email)";
     }
     if (messengerBtn) messengerBtn.disabled = false;
 
@@ -1099,9 +1155,21 @@ function initRSVPForm() {
   messengerBtn?.addEventListener("click", () => handleRSVP("messenger"));
 
   anotherBtn?.addEventListener("click", () => {
-    if (MAX_SUBMISSIONS > 0 && getLockState().count >= MAX_SUBMISSIONS) return;
+    const isEditingPersonal = Boolean(activeInviteToken && serverInviteResponded);
+    if (!isEditingPersonal && MAX_SUBMISSIONS > 0 && getLockState().count >= MAX_SUBMISSIONS) return;
     if (copyToast) copyToast.hidden = true;
-    swapPanels(thankyou, form, () => nameInput.focus());
+    if (isEditingPersonal) {
+      prefillEditForm(serverInviteResponded);
+    } else if (getLockState().lastEntry) {
+      prefillEditForm(getLockState().lastEntry);
+    }
+    swapPanels(thankyou, form, () => {
+      if (nameInput.readOnly) {
+        document.getElementById("rsvp-message")?.focus();
+      } else {
+        nameInput.focus();
+      }
+    });
   });
 }
 
@@ -1111,7 +1179,7 @@ function buildMailtoUrl(name, attending, guests, message) {
     `Name: ${name || "[Your Name]"}`,
     `Attending: ${attending === "yes" ? "Joyfully Accepts" : "Regretfully Declines"}`,
     `Number of Guests: ${guests}`,
-    `Message for Sofia: ${message || "[Optional blessing]"}`,
+    `Message for ${CONFIG.babyShortName}: ${message || "[Optional blessing]"}`,
   ].join("\n");
 
   return `mailto:${CONFIG.rsvpEmail}?subject=${encodeURIComponent(
