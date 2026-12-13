@@ -430,28 +430,28 @@ p {
   cursor: pointer;
   perspective: 1000px;
   transform-style: preserve-3d;
-  filter: drop-shadow(0 18px 28px rgba(45, 42, 38, 0.14));
-  animation: envelopeEagerRustle 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+  filter: drop-shadow(0 18px 28px rgba(45, 42, 38, 0.15));
+  animation: envelopeEagerRustle 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
   transition:
     transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
     filter 0.36s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes envelopeEagerRustle {
-  0%, 68%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+  0%, 50%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
   }
-  74% {
-    transform: translate3d(0, -3px, 0) rotate(-1.45deg);
+  8% {
+    transform: translate3d(-3px, -9px, 0) rotate(-4.2deg) scale(1.03);
   }
-  80% {
-    transform: translate3d(0, -4px, 0) rotate(1.45deg);
+  18% {
+    transform: translate3d(3px, -11px, 0) rotate(4.2deg) scale(1.032);
   }
-  86% {
-    transform: translate3d(0, -2px, 0) rotate(-0.75deg);
+  28% {
+    transform: translate3d(-2px, -7px, 0) rotate(-2.8deg) scale(1.02);
   }
-  92% {
-    transform: translate3d(0, -1px, 0) rotate(0.35deg);
+  38% {
+    transform: translate3d(1.5px, -3px, 0) rotate(1.7deg) scale(1.01);
   }
 }
 
@@ -487,7 +487,7 @@ p {
   border-radius: var(--radius-card);
   padding: 10px;
   box-shadow: 0 4px 12px rgba(45, 42, 38, 0.09);
-  animation: envelopeCardPeek 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+  animation: envelopeCardPeek 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
   transition:
     transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.42s cubic-bezier(0.16, 1, 0.3, 1);
@@ -495,14 +495,17 @@ p {
 }
 
 @keyframes envelopeCardPeek {
-  0%, 68%, 100% {
-    transform: translateY(-4px);
+  0%, 50%, 100% {
+    transform: translateY(-6px);
   }
-  77% {
-    transform: translateY(-11px);
+  13% {
+    transform: translateY(-28px);
   }
-  86% {
-    transform: translateY(-7px);
+  23% {
+    transform: translateY(-16px);
+  }
+  33% {
+    transform: translateY(-24px);
   }
 }
 
@@ -579,47 +582,50 @@ p {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
   overflow: hidden;
-  animation: envelopeFlapTrickle 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+  animation: envelopeFlapTrickle 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
   transition: transform 0.44s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .envelope-flap::after {
   content: "";
   position: absolute;
-  inset: auto 10% 0 10%;
-  height: 36px;
+  inset: auto 8% 0 8%;
+  height: 44px;
   background: radial-gradient(
     ellipse at 50% 100%,
-    rgba(255, 250, 236, 0.85) 0%,
-    rgba(197, 160, 89, 0.28) 48%,
-    transparent 76%
+    rgba(255, 250, 236, 0.95) 0%,
+    rgba(197, 160, 89, 0.38) 50%,
+    transparent 78%
   );
   opacity: 0;
-  animation: flapEdgeGleam 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.1s infinite;
+  animation: flapEdgeGleam 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
   pointer-events: none;
 }
 
 @keyframes envelopeFlapTrickle {
-  0%, 68%, 100% {
-    transform: rotateX(8deg);
+  0%, 50%, 100% {
+    transform: rotateX(10deg);
   }
-  77% {
-    transform: rotateX(22deg);
+  12% {
+    transform: rotateX(48deg);
   }
-  86% {
-    transform: rotateX(13deg);
+  22% {
+    transform: rotateX(24deg);
+  }
+  32% {
+    transform: rotateX(42deg);
   }
 }
 
 @keyframes flapEdgeGleam {
-  0%, 68%, 100% {
-    opacity: 0.15;
+  0%, 50%, 100% {
+    opacity: 0.18;
   }
-  77% {
-    opacity: 0.92;
+  13%, 33% {
+    opacity: 1;
   }
-  88% {
-    opacity: 0.35;
+  23% {
+    opacity: 0.55;
   }
 }
 
@@ -640,33 +646,49 @@ p {
   display: grid;
   place-items: center;
   color: #FFF9EC;
+  animation: waxSealTinker 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
   transition:
     transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.38s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.36s ease;
 }
 
+@keyframes waxSealTinker {
+  0%, 50%, 100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  10% {
+    transform: translate(-50%, -56%) scale(1.13) rotate(-8deg);
+  }
+  20% {
+    transform: translate(-50%, -57%) scale(1.15) rotate(8deg);
+  }
+  32% {
+    transform: translate(-50%, -54%) scale(1.08) rotate(-4deg);
+  }
+}
+
 .wax-seal::after {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -6px;
   border-radius: 50%;
-  border: 1px solid rgba(197, 160, 89, 0.52);
+  border: 2px solid rgba(197, 160, 89, 0.82);
   opacity: 0;
-  animation: waxSealPulse 3.6s ease-out 1.1s infinite;
+  animation: waxSealPulse 2.5s ease-out 1s infinite;
   pointer-events: none;
 }
 
 @keyframes waxSealPulse {
-  0%, 68% {
-    transform: scale(0.94);
+  0% {
+    transform: scale(0.92);
     opacity: 0;
   }
-  76% {
-    opacity: 0.75;
+  10% {
+    opacity: 0.92;
   }
-  96%, 100% {
-    transform: scale(1.26);
+  46%, 100% {
+    transform: scale(1.52);
     opacity: 0;
   }
 }
@@ -690,15 +712,25 @@ p {
   }
 
   .envelope:hover:not(.is-opening) .wax-seal {
-    transform: translate(-50%, -54%) scale(1.07);
+    animation: none;
+    transform: translate(-50%, -56%) scale(1.09);
     box-shadow:
       0 10px 20px rgba(102, 74, 24, 0.38),
       inset 0 2px 5px rgba(255, 250, 236, 0.72);
   }
+
+  .envelope:hover:not(.is-opening) ~ .envelope-hint {
+    animation: none;
+    color: var(--gold-deep);
+  }
+}
+
+.envelope:focus-visible:not(.is-opening),
+.envelope:focus-visible:not(.is-opening) .wax-seal {
+  animation: none;
 }
 
 .envelope:focus-visible:not(.is-opening) {
-  animation: none;
   transform: translate3d(0, -5px, 0);
 }
 
@@ -708,6 +740,7 @@ p {
 }
 
 .envelope.is-opening .wax-seal {
+  animation: none;
   transform: translate(-50%, -50%) scale(0.82);
   opacity: 0;
 }
@@ -744,8 +777,21 @@ p {
 }
 
 .envelope-hint {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
+  font-weight: 500;
   color: var(--text-secondary);
+  animation: hintNudge 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1s infinite;
+}
+
+@keyframes hintNudge {
+  0%, 50%, 100% {
+    transform: translateY(0);
+    color: var(--text-secondary);
+  }
+  15%, 30% {
+    transform: translateY(-3px);
+    color: var(--gold-deep);
+  }
 }
 
 /* Water Ripple from Wax Seal */
@@ -2865,6 +2911,7 @@ body.js-anim .welcome-card:not(.is-visible) h2::after {
   .envelope-card,
   .wax-seal,
   .wax-seal::after,
+  .envelope-hint,
   .envelope-overlay,
   .music-toggle.is-playing .music-bars span {
     transition: none !important;
