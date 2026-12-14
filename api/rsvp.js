@@ -139,12 +139,12 @@ module.exports = async function handler(req, res) {
       `;
       const existing = existingRows[0];
       if (!existing) {
-        return res.status(404).json({ error: "Submitted RSVP not found for this link." });
+        return res.status(404).json({ error: "Submitted response not found for this link." });
       }
       const currentCount = Number(existing.submission_count) || 1;
       if (hasAttending && currentCount >= 2) {
         return res.status(429).json({
-          error: "You have already used your final RSVP edit. Please message the parents on Facebook for any changes.",
+          error: "You have already used your final edit. Please message the parents on Facebook for any changes.",
           submission_count: currentCount,
         });
       }
@@ -206,7 +206,7 @@ module.exports = async function handler(req, res) {
     const sql = await getDb();
     if (sql) {
       if (!cleanToken) {
-        return res.status(403).json({ error: "A personal invitation link is required to submit an RSVP." });
+        return res.status(403).json({ error: "A personal invitation link is required to respond." });
       }
 
       const rows = await sql`

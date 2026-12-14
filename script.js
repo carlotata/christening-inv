@@ -161,7 +161,7 @@ function showExpiredScreen(guestName, expDate) {
   if (envelopeOverlay) envelopeOverlay.classList.add("is-hidden");
   if (expiredOverlay) expiredOverlay.hidden = false;
   if (expiredMsg && guestName) {
-    expiredMsg.textContent = `Dear ${guestName}, the RSVP window for this invitation closed${expDate ? ` on ${expDate}` : ""}. Please reach out to ${CONFIG.parentsNames} directly if you'd still like to connect.`;
+    expiredMsg.textContent = `Dear ${guestName}, the response deadline for this invitation closed${expDate ? ` on ${expDate}` : ""}. Please reach out to ${CONFIG.parentsNames} directly if you'd still like to connect.`;
   }
   document.body.classList.add("envelope-locked");
 }
@@ -959,11 +959,11 @@ function releaseBlessingDove(shell) {
 }
 
 function formatRSVPText(name, attending, message) {
-  const status = attending === "yes" ? "Joyfully Accepts" : "Regretfully Declines";
+  const status = attending === "yes" ? "Yes, I'll Be There" : "Sorry, I Can't Make It";
   const lines = [
-    `RSVP for ${CONFIG.babyShortName}'s Christening`,
+    `Christening of ${CONFIG.babyShortName}`,
     `Name: ${name}`,
-    `Attending: ${status}`,
+    `Response: ${status}`,
   ];
   if (message) lines.push(`Message: ${message}`);
   return lines.join("\n");
@@ -1013,8 +1013,7 @@ function initRSVPForm() {
   const MAX_SUBMISSIONS = Number(CONFIG.maxSubmissionsPerDevice) || 0;
   const msgInputEl = document.getElementById("rsvp-message");
   const msgCountEl = document.getElementById("rsvp-msg-count");
-  const tryBannerEl = document.getElementById("rsvp-try-banner");
-  const thankyouMsgBox = document.getElementById("thankyou-message-box");
+  const thankyouMsgLine = document.getElementById("thankyou-message-line");
   const thankyouTryCounter = document.getElementById("thankyou-try-counter");
   const helperNote = form.querySelector(".rsvp-helper-note");
 
@@ -1025,18 +1024,31 @@ function initRSVPForm() {
   msgInputEl?.addEventListener("input", syncCharCount);
   syncCharCount();
 
-  if (helperNote) {
+  const setDefaultHelperNote = () => {
+    if (!helperNote) return;
+    helperNote.classList.remove("is-last-try");
     helperNote.textContent =
       MAX_SUBMISSIONS === 2
-        ? "Sends directly to the parents (2 tries total — 1 initial RSVP + 1 final edit)."
+        ? "Sends directly to the parents · You can edit once after sending."
         : MAX_SUBMISSIONS > 0
           ? `Sends directly to the parents (up to ${MAX_SUBMISSIONS} tries).`
-          : "Sends directly to the parents' Gmail.";
+          : "Sends directly to the parents.";
+  };
+  setDefaultHelperNote();
+
+  const lockKey = activeInviteToken
+    ? `${STORAGE_KEYS.submittedLock}_${activeInviteToken}`
+    : STORAGE_KEYS.submittedLock;
+
+  if (activeInviteToken && !serverInviteResponded) {
+    try {
+      localStorage.removeItem(lockKey);
+    } catch {}
   }
 
   const getLockState = () => {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.submittedLock) || "null");
+      const raw = JSON.parse(localStorage.getItem(lockKey) || "null");
       if (!raw) return { count: 0, lastEntry: null };
       if (typeof raw.count === "number") return raw;
       return { count: 1, lastEntry: raw };
@@ -1046,45 +1058,32 @@ function initRSVPForm() {
   };
 
   const getUsedTries = () => {
-    if (activeInviteToken && serverInviteResponded) {
-      return Math.max(Number(serverInviteResponded.submission_count) || 1, getLockState().count || 1);
+    if (activeInviteToken) {
+      return serverInviteResponded ? Number(serverInviteResponded.submission_count) || 1 : 0;
     }
     return getLockState().count || 0;
   };
 
-  const renderRecordedMessageBox = (messageText, remainingTries) => {
-    if (!thankyouMsgBox) return;
+  const renderRecordedMessageLine = (messageText, remainingTries) => {
+    if (!thankyouMsgLine) return;
     const clean = (messageText || "").trim();
-    thankyouMsgBox.hidden = false;
+    thankyouMsgLine.hidden = false;
     if (clean) {
-      thankyouMsgBox.classList.remove("is-empty");
-      thankyouMsgBox.innerHTML = `
-        <div class="thankyou-msg-head">
-          <span class="thankyou-msg-label">Your Message</span>
-          <span class="thankyou-msg-pill is-saved">Saved to Guestbook</span>
-        </div>
-        <p class="thankyou-msg-quote">“${escapeHtml(clean)}”</p>
-      `;
+      thankyouMsgLine.classList.remove("is-empty");
+      thankyouMsgLine.innerHTML = `Your message: <span class="thankyou-inline-quote">“${escapeHtml(clean)}”</span>`;
     } else {
-      thankyouMsgBox.classList.add("is-empty");
-      const emptyHint =
+      thankyouMsgLine.classList.add("is-empty");
+      thankyouMsgLine.textContent =
         MAX_SUBMISSIONS <= 0 || remainingTries > 0
-          ? "No message included yet — use your final edit below if you'd like to add a blessing."
-          : "No message was included with your RSVP.";
-      thankyouMsgBox.innerHTML = `
-        <div class="thankyou-msg-head">
-          <span class="thankyou-msg-label">Your Message</span>
-          <span class="thankyou-msg-pill">No Message</span>
-        </div>
-        <p class="thankyou-msg-empty">${escapeHtml(emptyHint)}</p>
-      `;
+          ? "No message added yet."
+          : "No message added.";
     }
   };
 
   window.__syncRecordedMessageBox = (nextMsg) => {
     const used = getUsedTries();
     const remaining = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - used) : 1;
-    renderRecordedMessageBox(nextMsg, remaining);
+    renderRecordedMessageLine(nextMsg, remaining);
   };
 
   const updateRetryButton = (usedCount) => {
@@ -1096,40 +1095,27 @@ function initRSVPForm() {
       } else {
         thankyouTryCounter.hidden = false;
         thankyouTryCounter.classList.toggle("is-last-try", remaining === 1);
-        thankyouTryCounter.classList.toggle("is-finalized", remaining <= 0);
         thankyouTryCounter.textContent =
           remaining <= 0
-            ? `${MAX_SUBMISSIONS} of ${MAX_SUBMISSIONS} tries used · RSVP finalized`
+            ? "Final response saved — message us on Facebook if your plans change."
             : remaining === 1
-              ? `${usedCount} of ${MAX_SUBMISSIONS} tries used · 1 final try remaining`
-              : `${usedCount} of ${MAX_SUBMISSIONS} tries used · ${remaining} tries remaining`;
+              ? "1 edit left"
+              : `${remaining} edits left`;
       }
     }
 
-    if (tryBannerEl) {
+    if (helperNote) {
       if (MAX_SUBMISSIONS > 0 && remaining === 1 && usedCount >= 1) {
-        tryBannerEl.hidden = false;
-        tryBannerEl.innerHTML = `
-          <span class="try-banner-badge">Last Try · 1 Left</span>
-          <span class="try-banner-text">Final edit (${MAX_SUBMISSIONS} of ${MAX_SUBMISSIONS}) — please review your attendance and message before saving.</span>
-        `;
+        helperNote.classList.add("is-last-try");
+        helperNote.textContent = "Final edit (1 left) — please double-check your answer and message before saving.";
       } else {
-        tryBannerEl.hidden = true;
-        tryBannerEl.innerHTML = "";
+        setDefaultHelperNote();
       }
     }
 
     if (!anotherBtn) return;
-    if (MAX_SUBMISSIONS <= 0) {
-      anotherBtn.textContent = "Edit RSVP";
-      anotherBtn.hidden = false;
-      return;
-    }
-    if (remaining > 0) {
-      anotherBtn.textContent =
-        remaining === 1
-          ? "Edit RSVP (1 final try left)"
-          : `Edit RSVP (${remaining} tries left)`;
+    if (MAX_SUBMISSIONS <= 0 || remaining > 0) {
+      anotherBtn.textContent = "Change My Response";
       anotherBtn.hidden = false;
     } else {
       anotherBtn.hidden = true;
@@ -1147,22 +1133,19 @@ function initRSVPForm() {
     }
     const used = getUsedTries();
     if (gmailBtn) {
-      gmailBtn.textContent =
-        MAX_SUBMISSIONS > 0 && MAX_SUBMISSIONS - used === 1
-          ? "Save Final RSVP Changes"
-          : "Save RSVP Changes";
+      gmailBtn.textContent = "Save Changes";
     }
     updateRetryButton(used);
   };
 
-  // If invite-only mode is enabled and visitor has no valid personal ?t= token, hide RSVP form
+  // If invite-only mode is enabled and visitor has no valid personal ?t= token, hide form
   if (CONFIG.requirePersonalInvite && !activeInviteToken) {
-    if (thankyouHeading) thankyouHeading.textContent = "Personal Invitation Required";
+    if (thankyouHeading) thankyouHeading.textContent = "Personal Invite Link Needed";
     if (summaryEl) {
       summaryEl.textContent =
-        "To prevent duplicate responses, RSVP is available exclusively through your personal invitation link. Please message the parents on Facebook if you need your link.";
+        "To let us know if you can make it, please open the personal invitation link sent to you, or message the parents on Facebook.";
     }
-    if (thankyouMsgBox) thankyouMsgBox.hidden = true;
+    if (thankyouMsgLine) thankyouMsgLine.hidden = true;
     if (thankyouTryCounter) thankyouTryCounter.hidden = true;
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     if (anotherBtn) anotherBtn.hidden = true;
@@ -1171,42 +1154,50 @@ function initRSVPForm() {
     return;
   }
 
-  // If server says this personal link already responded, show summary + message box + remaining try counter
+  // If server says this personal link already responded, show summary + plain-text message & tries
   if (serverInviteResponded) {
     const used = getUsedTries();
     const locked = MAX_SUBMISSIONS > 0 && used >= MAX_SUBMISSIONS;
     const remaining = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - used) : 1;
+    const isYes = serverInviteResponded.status === "yes";
     if (thankyouHeading) {
-      thankyouHeading.textContent = locked ? "RSVP Finalized" : "RSVP Submitted";
+      thankyouHeading.textContent = locked
+        ? "Response Saved!"
+        : isYes
+          ? "You're All Set!"
+          : "Thank You for Letting Us Know!";
     }
     if (summaryEl) {
-      summaryEl.textContent =
-        serverInviteResponded.status === "yes"
-          ? `Thank you, ${serverInviteResponded.name}! You responded: Joyfully Accepts.`
-          : `Thank you for letting us know, ${serverInviteResponded.name}. You responded: Regretfully Declines.`;
+      summaryEl.textContent = isYes
+        ? `Thank you, ${serverInviteResponded.name}! We have you down as: Yes, I'll Be There.`
+        : `Thank you, ${serverInviteResponded.name}. We have you down as: Sorry, I Can't Make It.`;
     }
-    renderRecordedMessageBox(serverInviteResponded.message || "", remaining);
+    renderRecordedMessageLine(serverInviteResponded.message || "", remaining);
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     updateRetryButton(used);
     form.hidden = true;
     thankyou.hidden = false;
-  } else if (MAX_SUBMISSIONS > 0) {
+  } else if (!activeInviteToken && MAX_SUBMISSIONS > 0) {
     // Enforce per-device submission limit only when maxSubmissionsPerDevice > 0 and no server token state
     const initialState = getLockState();
     if (initialState.count > 0 && initialState.lastEntry) {
       const saved = initialState.lastEntry;
       const locked = initialState.count >= MAX_SUBMISSIONS;
       const remaining = Math.max(0, MAX_SUBMISSIONS - initialState.count);
+      const isYes = saved.attending === "yes";
       if (thankyouHeading) {
-        thankyouHeading.textContent = locked ? "RSVP Finalized" : "RSVP Submitted";
+        thankyouHeading.textContent = locked
+          ? "Response Saved!"
+          : isYes
+            ? "You're All Set!"
+            : "Thank You for Letting Us Know!";
       }
       if (summaryEl) {
-        summaryEl.textContent =
-          saved.attending === "yes"
-            ? `Thank you, ${saved.name}! You responded: Joyfully Accepts.`
-            : `Thank you for letting us know, ${saved.name}. You responded: Regretfully Declines.`;
+        summaryEl.textContent = isYes
+          ? `Thank you, ${saved.name}! We have you down as: Yes, I'll Be There.`
+          : `Thank you, ${saved.name}. We have you down as: Sorry, I Can't Make It.`;
       }
-      renderRecordedMessageBox(saved.message || "", remaining);
+      renderRecordedMessageLine(saved.message || "", remaining);
       if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
       updateRetryButton(initialState.count);
       form.hidden = true;
@@ -1283,7 +1274,7 @@ function initRSVPForm() {
     saveToStorageList(STORAGE_KEYS.rsvps, entry);
     try {
       localStorage.setItem(
-        STORAGE_KEYS.submittedLock,
+        lockKey,
         JSON.stringify({ count: nextCount, lastEntry: entry })
       );
     } catch {
@@ -1310,19 +1301,21 @@ function initRSVPForm() {
     if (thankyouHeading) {
       thankyouHeading.textContent =
         MAX_SUBMISSIONS > 0 && nextCount >= MAX_SUBMISSIONS
-          ? "Thank You — RSVP Finalized"
-          : "Thank You for Responding!";
+          ? "Response Saved!"
+          : attending === "yes"
+            ? "You're All Set!"
+            : "Thank You for Letting Us Know!";
     }
 
     if (summaryEl) {
       summaryEl.textContent =
         attending === "yes"
-          ? `Thank you, ${name}! You responded: Joyfully Accepts.`
-          : `Thank you for letting us know, ${name}. You responded: Regretfully Declines.`;
+          ? `Thank you, ${name}! We have you down as: Yes, I'll Be There.`
+          : `Thank you, ${name}. We have you down as: Sorry, I Can't Make It.`;
     }
 
     const remainingAfter = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - nextCount) : 1;
-    renderRecordedMessageBox(message, remainingAfter);
+    renderRecordedMessageLine(message, remainingAfter);
     if (thankyouMessenger) thankyouMessenger.href = CONFIG.facebookUrl;
     updateRetryButton(nextCount);
 
@@ -1331,8 +1324,8 @@ function initRSVPForm() {
       const copied = await copyTextToClipboard(formatted);
       if (copyToast) {
         copyToast.textContent = copied
-          ? "RSVP copied to clipboard! Tap Message on Facebook, paste, and send."
-          : "Facebook opened — tap Message on the profile to send your RSVP.";
+          ? "Response copied! Paste and send it in the Facebook chat."
+          : "Facebook opened — tap Message on the profile to let us know.";
         copyToast.hidden = false;
       }
       window.open(CONFIG.facebookUrl, "_blank", "noopener,noreferrer");
@@ -1381,7 +1374,7 @@ function initRSVPForm() {
               submission_count: syncedCount,
             };
             const rem = MAX_SUBMISSIONS > 0 ? Math.max(0, MAX_SUBMISSIONS - syncedCount) : 1;
-            renderRecordedMessageBox(message, rem);
+            renderRecordedMessageLine(message, rem);
             updateRetryButton(syncedCount);
             await loadSharedWishes();
           }
@@ -1391,10 +1384,10 @@ function initRSVPForm() {
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify({
               access_key: CONFIG.web3formsKey,
-              subject: `Christening RSVP for ${CONFIG.babyShortName} - ${name}`,
+              subject: `Christening Response for ${CONFIG.babyShortName} - ${name}`,
               from_name: name,
               name,
-              attending: attending === "yes" ? "Joyfully Accepts" : "Regretfully Declines",
+              attending: attending === "yes" ? "Yes, I'll Be There" : "Sorry, I Can't Make It",
               guests: "1",
               message: message || "(No message)",
             }),
@@ -1406,9 +1399,9 @@ function initRSVPForm() {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify({
-              _subject: `Christening RSVP for ${CONFIG.babyShortName} - ${name}`,
+              _subject: `Christening Response for ${CONFIG.babyShortName} - ${name}`,
               name,
-              attending: attending === "yes" ? "Joyfully Accepts" : "Regretfully Declines",
+              attending: attending === "yes" ? "Yes, I'll Be There" : "Sorry, I Can't Make It",
               guests: "1",
               message: message || "(No message)",
             }),
@@ -1418,16 +1411,16 @@ function initRSVPForm() {
 
         if (sent && copyToast) {
           copyToast.textContent = isEditingPersonal
-            ? "Your RSVP changes have been saved!"
-            : "Your RSVP has been sent directly to the parents' Gmail!";
+            ? "Your changes have been saved!"
+            : "Sent directly to the parents!";
           copyToast.hidden = false;
         } else if (copyToast) {
-          copyToast.textContent = "RSVP saved! You can also tap Message on Facebook below if needed.";
+          copyToast.textContent = "Saved! You can also message us on Facebook below if needed.";
           copyToast.hidden = false;
         }
       } catch {
         if (copyToast) {
-          copyToast.textContent = "RSVP saved! (Auto-email requires an internet connection.)";
+          copyToast.textContent = "Saved locally — please check your internet connection.";
           copyToast.hidden = false;
         }
       }
@@ -1437,8 +1430,8 @@ function initRSVPForm() {
     if (gmailBtn) {
       gmailBtn.disabled = false;
       gmailBtn.textContent = activeInviteToken && serverInviteResponded
-        ? "Save RSVP Changes"
-        : "Confirm RSVP (Auto-Email)";
+        ? "Save Changes"
+        : "Send My Response";
     }
     if (messengerBtn) messengerBtn.disabled = false;
 

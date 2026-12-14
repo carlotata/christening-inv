@@ -29,7 +29,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213e" />
+  <link rel="stylesheet" href="styles.css?v=20261213f" />
 </head>
 <body>
   <!-- Expired Invitation Overlay (shown only when ?invite= token is past its expiry date) -->
@@ -40,7 +40,7 @@
       </svg>
       <h2>This Invitation Link Has Expired</h2>
       <p id="expired-message">
-        The RSVP window for this personal invitation has passed. Please reach out to the parents directly if you'd still like to connect.
+        The response deadline for this personal invitation has passed. Please reach out to the parents directly if you'd still like to connect.
       </p>
       <div class="expired-actions">
         <a id="expired-messenger-link" href="https://www.facebook.com/tooth.less.380743" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
@@ -161,7 +161,7 @@
         <p class="hero-venue-line" id="hero-venue-line">Our Lady of Consolation Parish · Bato, Samboan</p>
 
         <div class="hero-actions">
-          <a href="#rsvp" class="btn btn-primary">Confirm Attendance</a>
+          <a href="#rsvp" class="btn btn-primary">Can You Make It?</a>
           <a href="#details" class="btn btn-outline">Event Details</a>
         </div>
       </div>
@@ -240,9 +240,9 @@
 
           <blockquote class="scripture-box">
             <p class="scripture-text" id="scripture-text">
-              "The Lord bless you and keep you; the Lord make his face shine upon you and be gracious to you."
+              "Every good and perfect gift is from above, coming down from the Father of the heavenly lights."
             </p>
-            <cite class="scripture-ref" id="scripture-ref">Numbers 6:24–25</cite>
+            <cite class="scripture-ref" id="scripture-ref">James 1:17</cite>
           </blockquote>
         </div>
       </div>
@@ -353,12 +353,12 @@
       </div>
     </section>
 
-    <!-- RSVP Form -->
+    <!-- Attendance Response Form -->
     <section class="section rsvp-section" id="rsvp" aria-labelledby="rsvp-heading">
       <div class="container container-narrow">
         <div class="section-header reveal">
-          <h2 id="rsvp-heading">RSVP</h2>
-          <p class="section-subtitle" id="rsvp-deadline-text">Kindly confirm your attendance on or before December 20, 2026</p>
+          <h2 id="rsvp-heading">Can You Make It?</h2>
+          <p class="section-subtitle" id="rsvp-deadline-text">Please let us know on or before December 20, 2026</p>
         </div>
 
         <div class="rsvp-shell reveal">
@@ -390,48 +390,44 @@
             />
 
             <fieldset class="form-field attendance-fieldset">
-              <legend>Will you be attending?</legend>
+              <legend>Will you be joining us?</legend>
               <div class="radio-group">
                 <label class="radio-card">
                   <input type="radio" name="attending" value="yes" checked />
-                  <span>Joyfully Accepts</span>
+                  <span>Yes, I'll Be There</span>
                 </label>
                 <label class="radio-card">
                   <input type="radio" name="attending" value="no" />
-                  <span>Regretfully Declines</span>
+                  <span>Sorry, I Can't Make It</span>
                 </label>
               </div>
             </fieldset>
 
             <div class="form-field">
               <div class="field-label-row">
-                <label for="rsvp-message">Message for Avira Venize</label>
-                <div class="field-label-meta">
-                  <span class="field-hint-pill">Optional · Guestbook</span>
-                  <span class="field-char-count" id="rsvp-msg-count" aria-live="off">0 / 500</span>
-                </div>
+                <label for="rsvp-message">Message for Avira Venize <span class="field-optional-text">(optional)</span></label>
+                <span class="field-char-count" id="rsvp-msg-count" aria-live="off">0 / 500</span>
               </div>
               <textarea
                 id="rsvp-message"
                 name="message"
                 rows="3"
                 maxlength="500"
-                placeholder="Write a short prayer or wish for Avira Venize..."
+                placeholder="Write a short prayer or wish for the Guestbook..."
               ></textarea>
             </div>
 
             <div class="form-actions">
-              <div id="rsvp-try-banner" class="rsvp-try-banner" hidden></div>
               <div class="rsvp-send-buttons">
                 <button type="button" id="rsvp-gmail-btn" class="btn btn-primary">
-                  Confirm RSVP (Auto-Email)
+                  Send My Response
                 </button>
                 <button type="button" id="rsvp-messenger-btn" class="btn btn-outline">
                   Send via Facebook
                 </button>
               </div>
-              <p class="rsvp-helper-note">
-                Sends directly to the parents (2 tries total — 1 initial RSVP + 1 final edit).
+              <p class="rsvp-helper-note" id="rsvp-helper-note">
+                Sends directly to the parents · You can edit once after sending.
               </p>
             </div>
           </form>
@@ -443,18 +439,18 @@
                 <path d="M11 18.5 L15.8 23 L25 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
-            <h3 id="thankyou-heading">Thank You for Responding!</h3>
+            <h3 id="thankyou-heading">You're All Set!</h3>
             <p id="thankyou-summary"></p>
-            <div id="thankyou-message-box" class="thankyou-message-box" hidden></div>
+            <p id="thankyou-message-line" class="thankyou-message-line" hidden></p>
             <p id="copy-toast" class="copy-toast" hidden></p>
             <div class="thankyou-actions">
-              <p id="thankyou-try-counter" class="thankyou-try-counter" hidden></p>
               <div class="rsvp-send-buttons">
-                <button type="button" id="rsvp-another-btn" class="btn btn-primary btn-sm" hidden>Edit RSVP (1 final try left)</button>
+                <button type="button" id="rsvp-another-btn" class="btn btn-primary btn-sm" hidden>Change My Response</button>
                 <a id="thankyou-messenger" class="btn btn-outline btn-sm" href="https://www.facebook.com/tooth.less.380743" target="_blank" rel="noopener noreferrer">
                   Message on Facebook
                 </a>
               </div>
+              <p id="thankyou-try-counter" class="thankyou-try-text" hidden></p>
             </div>
           </div>
         </div>
@@ -518,7 +514,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="config.js?v=20261213e" defer></script>
-  <script src="script.js?v=20261213e" defer></script>
+  <script src="config.js?v=20261213f" defer></script>
+  <script src="script.js?v=20261213f" defer></script>
 </body>
 </html>

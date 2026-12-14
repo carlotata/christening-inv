@@ -28,7 +28,7 @@ window.CONFIG = {
   rsvpEmail: "carlotaviso040@gmail.com",
   facebookUrl: "https://www.facebook.com/tooth.less.380743",
   rsvpDeadlineISO: "2026-12-20",
-  rsvpDeadlineText: "Kindly confirm your attendance on or before December 20, 2026",
+  rsvpDeadlineText: "Please let us know on or before December 20, 2026",
   hashtag: "#AviraVenizesBlessedDay",
 
   // Local date/time for live countdown (YYYY-MM-DDTHH:MM:SS)
@@ -40,8 +40,8 @@ window.CONFIG = {
   welcomeMessage:
     "With grateful hearts, we joyfully invite you to witness and bless the baptism of our precious daughter, Avira Venize. Your love, prayers, and presence as we dedicate her life to faith, grace, and kindness mean the world to our family.",
   scripture: {
-    text: '"The Lord bless you and keep you; the Lord make his face shine upon you and be gracious to you."',
-    reference: "Numbers 6:24–25",
+    text: '"Every good and perfect gift is from above, coming down from the Father of the heavenly lights."',
+    reference: "James 1:17",
   },
 
   events: [
