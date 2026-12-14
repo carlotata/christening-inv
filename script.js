@@ -1957,28 +1957,172 @@ function initInfiniteAnimObserver() {
 }
 
 /* ==========================================================================
-   GSAP ScrollTrigger Parallax (Native Scrolling)
+   GSAP ScrollTrigger Choreography & Parallax (Native Scrolling)
    ========================================================================== */
 function initSmoothScrollAndGSAP() {
   if (prefersReducedMotion()) return;
 
-  const hasGsap = typeof window.gsap !== "undefined";
-  const hasScrollTrigger = hasGsap && typeof window.ScrollTrigger !== "undefined";
-  if (!hasScrollTrigger) return;
+  const gsap = window.gsap;
+  const ScrollTrigger = window.ScrollTrigger;
+  if (!gsap || !ScrollTrigger) return;
 
-  window.gsap.registerPlugin(window.ScrollTrigger);
+  gsap.registerPlugin(ScrollTrigger);
 
+  // 1. Top reading-progress hairline
+  const progressBar = document.getElementById("scroll-progress");
+  if (progressBar) {
+    gsap.to(progressBar, {
+      scaleX: 1,
+      ease: "none",
+      scrollTrigger: {
+        trigger: document.body,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.15,
+      },
+    });
+  }
+
+  // 2. Layered hero scroll parallax
   const heroCrest = document.querySelector(".botanical-crest");
+  const heroContent = document.querySelector(".hero-content");
   const heroSection = document.getElementById("hero");
-  if (heroCrest && heroSection) {
-    window.gsap.to(heroCrest, {
-      y: -26,
+  if (heroSection && heroCrest) {
+    gsap.to(heroCrest, {
+      y: -34,
       ease: "none",
       scrollTrigger: {
         trigger: heroSection,
         start: "top top",
         end: "bottom top",
         scrub: true,
+      },
+    });
+  }
+  if (heroSection && heroContent) {
+    gsap.to(heroContent, {
+      y: -18,
+      ease: "none",
+      scrollTrigger: {
+        trigger: heroSection,
+        start: "top top",
+        end: "bottom top",
+        scrub: true,
+      },
+    });
+  }
+
+  // 3. Parents' Note stationery unfurl
+  const welcomeCard = document.querySelector(".welcome-card");
+  if (welcomeCard) {
+    gsap.fromTo(
+      welcomeCard,
+      { y: 22, opacity: 0.01, clipPath: "inset(0 0 8% 0 round 8px)" },
+      {
+        y: 0,
+        opacity: 1,
+        clipPath: "inset(0 0 0% 0 round 8px)",
+        duration: 0.75,
+        ease: "power3.out",
+        clearProps: "transform,opacity,clipPath",
+        scrollTrigger: {
+          trigger: welcomeCard,
+          start: "top 86%",
+          once: true,
+        },
+      }
+    );
+  }
+
+  // 4. Countdown tiles crisp stagger
+  const countdownUnits = document.querySelectorAll(".countdown-unit");
+  if (countdownUnits.length) {
+    gsap.fromTo(
+      countdownUnits,
+      { y: 14, scale: 0.96, opacity: 0.01 },
+      {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.55,
+        stagger: 0.06,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: ".countdown-grid",
+          start: "top 88%",
+          once: true,
+        },
+      }
+    );
+  }
+
+  // 5. Ceremony & Map asymmetric spatial arrival
+  const isDesktop = window.matchMedia("(min-width: 860px)").matches;
+  const eventCard = document.querySelector(".event-card");
+  const mapPanel = document.querySelector(".event-map-panel");
+  if (eventCard) {
+    gsap.fromTo(
+      eventCard,
+      { x: isDesktop ? -18 : 0, y: isDesktop ? 0 : 18, opacity: 0.01 },
+      {
+        x: 0,
+        y: 0,
+        opacity: 1,
+        duration: 0.65,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: eventCard,
+          start: "top 86%",
+          once: true,
+        },
+      }
+    );
+  }
+  if (mapPanel) {
+    gsap.fromTo(
+      mapPanel,
+      { x: isDesktop ? 18 : 0, y: isDesktop ? 0 : 18, opacity: 0.01 },
+      {
+        x: 0,
+        y: 0,
+        opacity: 1,
+        duration: 0.65,
+        delay: isDesktop ? 0.08 : 0,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: mapPanel,
+          start: "top 86%",
+          once: true,
+        },
+      }
+    );
+  }
+
+  // 6. Godparents, Attire/Gifts & RSVP editorial batch reveals
+  const batchTargets = document.querySelectorAll(
+    ".section-header, .godparents-group, .guide-panel, .rsvp-shell"
+  );
+  if (batchTargets.length) {
+    ScrollTrigger.batch(batchTargets, {
+      start: "top 88%",
+      once: true,
+      onEnter: (els) => {
+        gsap.fromTo(
+          els,
+          { y: 18, opacity: 0.01 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.62,
+            stagger: 0.07,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            onStart: () => els.forEach((el) => el.classList.add("is-visible")),
+          }
+        );
       },
     });
   }
