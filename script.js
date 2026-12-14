@@ -768,8 +768,9 @@ function renderGallery() {
   let dragStartX = 0;
   let dragStartTarget = 0;
   let dragMoved = false;
+  let pressedCardIndex = null;
   let isHoveringStage = false;
-  let lastAutoStep = performance.now();
+  let lastFrameTime = performance.now();
 
   stage.addEventListener("pointerenter", () => {
     isHoveringStage = true;
@@ -801,15 +802,6 @@ function renderGallery() {
   };
 
   cards.forEach((c) => {
-    c.el.addEventListener("click", () => {
-      if (dragMoved) return;
-      const d = signedOffset(c.index, frontIndex);
-      if (Math.abs(d) < 0.45) {
-        openLightbox(c.index);
-      } else {
-        targetIndex += d;
-      }
-    });
     c.el.addEventListener("keydown", (e) => {
       if (e.target !== c.el) return;
       if (e.key === "Enter" || e.key === " ") {
@@ -842,7 +834,7 @@ function renderGallery() {
     targetPY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     if (!isDragging) return;
     const dx = e.clientX - dragStartX;
-    if (Math.abs(dx) > 6) dragMoved = true;
+    if (Math.abs(dx) > 8) dragMoved = true;
     const spacing = rect.width < 680 ? 175 : 225;
     targetIndex = dragStartTarget - dx / spacing;
   });
@@ -854,6 +846,8 @@ function renderGallery() {
 
   viewport.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
+    const cardEl = e.target.closest(".pwd-card");
+    pressedCardIndex = cardEl ? cards.findIndex((c) => c.el === cardEl) : null;
     isDragging = true;
     dragMoved = false;
     dragStartX = e.clientX;
@@ -865,10 +859,18 @@ function renderGallery() {
     if (!isDragging) return;
     isDragging = false;
     stage.classList.remove("is-dragging");
-    targetIndex = Math.round(targetIndex);
-    window.setTimeout(() => {
-      dragMoved = false;
-    }, 60);
+    if (!dragMoved && pressedCardIndex !== null && pressedCardIndex >= 0) {
+      const d = signedOffset(pressedCardIndex, frontIndex);
+      if (Math.abs(d) < 0.55) {
+        openLightbox(pressedCardIndex);
+      } else {
+        targetIndex = frontIndex + d;
+      }
+    } else {
+      targetIndex = Math.round(targetIndex);
+    }
+    pressedCardIndex = null;
+    dragMoved = false;
   };
 
   window.addEventListener("pointerup", endDrag);
@@ -895,6 +897,28 @@ function renderGallery() {
   }
 
   const tick = (now) => {
+    const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    if (dealStartTime !== null && now - dealStartTime > total * 70 + 1000) {
+      dealStartTime = null;
+    }
+
+    const lb = document.getElementById("lightbox");
+    const lbOpen = Boolean(lb && !lb.hidden);
+    const hasUnmutedVideo = cards.some((c) => c.video && !c.video.muted && !c.video.paused);
+    if (
+      dealStartTime === null &&
+      isStageVisible &&
+      !lbOpen &&
+      !isDragging &&
+      !isHoveringStage &&
+      !hasUnmutedVideo &&
+      !prefersReducedMotion()
+    ) {
+      targetIndex += dt * 0.24;
+    }
+
     if (!isDragging) {
       frontIndex += (targetIndex - frontIndex) * 0.12;
       if (Math.abs(targetIndex - frontIndex) < 0.001) frontIndex = targetIndex;
@@ -908,8 +932,6 @@ function renderGallery() {
     const width = stage.clientWidth || 1000;
     const isMobile = width < 680;
     const spacing = isMobile ? Math.min(182, width * 0.48) : Math.min(226, width * 0.22);
-    const lb = document.getElementById("lightbox");
-    const lbOpen = Boolean(lb && !lb.hidden);
 
     cards.forEach((c, i) => {
       const d = signedOffset(c.index, frontIndex);
@@ -957,26 +979,6 @@ function renderGallery() {
         }
       }
     });
-
-    if (dealStartTime !== null && now - dealStartTime > total * 70 + 1000) {
-      dealStartTime = null;
-      lastAutoStep = now;
-    }
-
-    const hasUnmutedVideo = cards.some((c) => c.video && !c.video.muted && !c.video.paused);
-    if (
-      dealStartTime === null &&
-      isStageVisible &&
-      !lbOpen &&
-      !isDragging &&
-      !isHoveringStage &&
-      !hasUnmutedVideo &&
-      !prefersReducedMotion() &&
-      now - lastAutoStep >= 4200
-    ) {
-      targetIndex = Math.round(targetIndex) + 1;
-      lastAutoStep = now;
-    }
 
     requestAnimationFrame(tick);
   };
