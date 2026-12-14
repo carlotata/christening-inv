@@ -768,6 +768,15 @@ function renderGallery() {
   let dragStartX = 0;
   let dragStartTarget = 0;
   let dragMoved = false;
+  let isHoveringStage = false;
+  let lastAutoStep = performance.now();
+
+  stage.addEventListener("pointerenter", () => {
+    isHoveringStage = true;
+  });
+  stage.addEventListener("pointerleave", () => {
+    isHoveringStage = false;
+  });
 
   const easeOutQuint = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 4);
 
@@ -951,6 +960,22 @@ function renderGallery() {
 
     if (dealStartTime !== null && now - dealStartTime > total * 70 + 1000) {
       dealStartTime = null;
+      lastAutoStep = now;
+    }
+
+    const hasUnmutedVideo = cards.some((c) => c.video && !c.video.muted && !c.video.paused);
+    if (
+      dealStartTime === null &&
+      isStageVisible &&
+      !lbOpen &&
+      !isDragging &&
+      !isHoveringStage &&
+      !hasUnmutedVideo &&
+      !prefersReducedMotion() &&
+      now - lastAutoStep >= 4200
+    ) {
+      targetIndex = Math.round(targetIndex) + 1;
+      lastAutoStep = now;
     }
 
     requestAnimationFrame(tick);
