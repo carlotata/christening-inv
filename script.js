@@ -912,14 +912,14 @@ function renderGallery() {
 
     const lb = document.getElementById("lightbox");
     const lbOpen = Boolean(lb && !lb.hidden);
-    const hasUnmutedVideo = cards.some((c) => c.video && !c.video.muted && !c.video.paused);
+    const hasPlayingVideo = cards.some((c) => c.video && !c.video.paused && !c.video.muted);
     if (
       dealStartTime === null &&
       isStageVisible &&
       !lbOpen &&
       !isDragging &&
       !isHoveringStage &&
-      !hasUnmutedVideo &&
+      !hasPlayingVideo &&
       !prefersReducedMotion()
     ) {
       targetIndex += dt * 0.24;
@@ -978,14 +978,17 @@ function renderGallery() {
       c.el.classList.toggle("is-front", absD < 0.45);
 
       if (c.video) {
-        const shouldPlay = isStageVisible && !lbOpen && absD < 0.75 && !prefersReducedMotion();
-        if (shouldPlay) {
+        const inStageWindow = isStageVisible && !lbOpen && absD <= maxVisible && !prefersReducedMotion();
+        const isCenter = absD < 0.75;
+        if (inStageWindow) {
           if (c.video.paused) {
-            c.video.muted = false;
+            c.video.muted = !isCenter;
             c.video.play().catch(() => {
               c.video.muted = true;
               c.video.play().catch(() => {});
             });
+          } else if (!isCenter && !c.video.muted) {
+            c.video.muted = true;
           }
           const soundBtn = c.el.querySelector(".pwd-sound-btn");
           if (soundBtn) {
@@ -995,6 +998,7 @@ function renderGallery() {
           }
         } else if (!c.video.paused) {
           c.video.pause();
+          c.video.muted = true;
         }
       }
     });
