@@ -1,12 +1,12 @@
 # Project Status — Christening Invitation (`avira-venice`)
 
-**Last Updated:** 2026-12-13  
+**Last Updated:** 2026-12-14  
 **Live Invite:** https://avira-venice.vercel.app/  
 **Host Dashboard:** https://avira-venice.vercel.app/generator.html  
 **Repo:** `https://github.com/carlotata/christening-inv.git` (`main`)
 
 ## Recently Completed
-- **Polaroid Wind Deal 3D Keepsake Gallery (`?v=20261214a`):** Reverse-engineered `tweakit.ai`'s Polaroid Wind Deal into a zero-dependency CSS 3D + `requestAnimationFrame` showcase in `#gallery` with 10 Avira keepsakes (4 studio portraits, 4 candid photos, and 2 looping live-video Polaroids with one-tap sound toggle), wind-deal 3D tumble-and-flip intro from dark cardstock backs, convex 5-card desktop / 3-card mobile arc, amber film-burn edge light leaks, pointer parallax, drag/swipe/arrow/click navigation, `Replay Deal` button, and full Lightbox zoom.
+- **Polaroid Wind Deal 3D Keepsake Gallery (`e1755ed`..`d8438e2`, `?v=20261214g`):** Reverse-engineered `tweakit.ai`'s Polaroid Wind Deal into a full-bleed, zero-dependency CSS 3D + `requestAnimationFrame` showcase in `#gallery` with 10 randomized Avira keepsakes (4 studio portraits, 4 candid photos, and 2 looping live-video Polaroids), integrated `"Precious Moments"` header, wind-deal 3D tumble-and-flip intro from dark cardstock backs, smooth continuous film-roll auto-slide (pausing on hover/drag/Lightbox/unmuted video), continuous video playback across the arc with audio at center and auto-mute outside center, icon-only Replay Deal + Prev/Next controls, amber film-burn edge leaks, and full Lightbox zoom.
 - **Casual "Can You Make It?" Copy, James 1:17 Scripture & Plain-Text 2-Try Flow (`e8155cb`):** Updated the Parents' Note Bible verse to **James 1:17**; replaced all guest-facing `"RSVP"` wording with warm everyday language (`"Can You Make It?"`, `"Yes, I'll Be There"` / `"Sorry, I Can't Make It"`, `"Send My Response"`, `"Change My Response"`, `"You're All Set!"`); removed all nested try-counter and message-preview container boxes/pills in favor of clean plain text (`"1 edit left"` / `"Final edit (1 left) — please double-check..."`); scoped local submission locks per token so server-reset `Pending` links always start fresh; and amplified the 1-second eager envelope tinkering animation (`560c139`).
 - **Impeccable Polish & 17-Point Craft Pass (`ca7553b`):** Standardized all stray radii across `styles.css` and `generator.html` to `--radius-card` (`8px`) and `--radius-control` (`6px`); upgraded `100vh`/`105vh` to `100svh`/`105svh` and `overflow-x: clip`; replaced infinite button shimmer with a calm hover sheen; warmed and tinted shadows + added cotton-cardstock top highlights and multi-stop eased gradients; added `hanging-punctuation` + optical hanging open quotes and `slashed-zero tabular-nums` on invite URLs; raised `--text-muted` (`#686259`) and `--gold-deep` (`#7A5C22`) above WCAG AA `4.5:1`; removed duplicated CSS blocks and empty `<img src="">`; and synced all static HTML fallbacks in `index.html`.
 - **Envelope Motion, Split Google Map, Godparent Pagination & 2-Try RSVP UX (`1faa45e`):** Paginated Ninongs & Ninangs at 7 names per page with equal-height desktop cards; added idle eager envelope rustle + seam glow, 3D hover flap/letter peek, and smooth overlapped hero entrance; added interactive right-side Google Maps panel beside the ceremony card; enforced a 2-try RSVP limit (server `submission_count` + client lock) with live character counter, recorded message preview box, and `"Last Try · 1 Left"` edit banner; and removed outer focus-outline glow on clicked form inputs.
@@ -23,5 +23,5 @@
 
 ## Next 1–3 Steps
 1. Paste `https://avira-venice.vercel.app/` into [Meta Sharing Debugger](https://developers.facebook.com/tools/debug/) and click **Scrape Again** to confirm `og-cover.jpg` appears in Messenger.
-2. **Completed:** Client details, 4 studio portraits, 12s keepsake video, `PRODUCT.md`, and the Impeccable 17-point polish pass are all live.
+2. Test a live personal invite link (`https://avira-venice.vercel.app/?t=...`) on mobile & desktop to verify the Polaroid Wind Deal continuous roll, center video audio, and plain-text `"Can You Make It?"` 2-try flow end-to-end.
 3. After the christening (`2026-12-20`), set `DASHBOARD_DISABLED=true` in Vercel environment variables to archive the Host Dashboard.

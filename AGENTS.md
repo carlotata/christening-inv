@@ -7,3 +7,5 @@
 - Use native scrolling (no Lenis) and Vanilla Calendar Pro v3 for future-only date picking; keep `noindex` on `generator.html` only (never `index.html`, or Facebook's OG scraper skips previews).
 - Always pair `[hidden] { display: none; }` on flex/grid containers (e.g., `.rsvp-form[hidden]`) so `[hidden]` is never overridden.
 - Treat Neon `/api/wishes` as the single source of truth for Guestbook Wishes and generate clean root invite URLs (`/?t=...&n=...`) matching `og:url`.
+- Always bump `?v=...` cache-busting params on `styles.css`, `config.js`, and `script.js` in `index.html` and `generator.html` when deploying changes.
+- Scope local submission locks per invite token and clear them when Neon reports `pending` (`submission_count = 0`) so Host Dashboard resets immediately reopen the guest form.
