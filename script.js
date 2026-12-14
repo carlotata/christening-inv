@@ -685,100 +685,278 @@ let activeLightboxIndex = 0;
 let lastLightboxTrigger = null;
 
 function renderGallery() {
-  const grid = document.getElementById("gallery-grid");
-  if (!grid) return;
+  const stage = document.getElementById("pwd-stage");
+  const viewport = document.getElementById("gallery-grid");
+  const prevDeckBtn = document.getElementById("pwd-prev-btn");
+  const nextDeckBtn = document.getElementById("pwd-next-btn");
+  const replayBtn = document.getElementById("pwd-replay-btn");
+  if (!viewport || !stage) return;
 
-  grid.innerHTML = "";
-  grid.classList.toggle("is-bento", CONFIG.gallery.some((g) => g.featured));
-  CONFIG.gallery.forEach((item, index) => {
-    const isVideo = item.type === "video" && item.video;
+  const items = Array.isArray(CONFIG.gallery) ? CONFIG.gallery : [];
+  const total = items.length;
+  if (!total) return;
+
+  viewport.innerHTML = "";
+  const cards = [];
+
+  items.forEach((item, index) => {
+    const isVideo = Boolean(item.type === "video" && item.video);
+    const card = document.createElement("div");
+    card.className = "pwd-card";
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    card.setAttribute("aria-label", `${isVideo ? "Play video" : "View photo"}: ${item.title}`);
+
+    const objPos = escapeHtml(item.objectPosition || "center 25%");
+    const mediaHtml = isVideo
+      ? `<video class="gallery-video pwd-media" src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline preload="metadata"></video>
+         <button type="button" class="video-sound-btn pwd-sound-btn" aria-pressed="false" aria-label="Turn sound on">
+           <span class="video-sound-label">Tap for Sound</span>
+         </button>`
+      : `<img class="pwd-media" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="object-position:${objPos}" />`;
+
+    card.innerHTML = `
+      <div class="pwd-card-inner">
+        <div class="pwd-card-face pwd-card-front">
+          <div class="pwd-photo-window">
+            ${mediaHtml}
+            <div class="pwd-grain" aria-hidden="true"></div>
+          </div>
+          <div class="pwd-chin">
+            <span class="pwd-caption">${escapeHtml(item.title)}</span>
+          </div>
+        </div>
+        <div class="pwd-card-face pwd-card-back" aria-hidden="true"></div>
+      </div>
+    `;
+
     if (isVideo) {
-      const card = document.createElement("div");
-      card.className = "gallery-item gallery-item-featured reveal";
-      card.setAttribute("role", "button");
-      card.tabIndex = 0;
-      card.setAttribute("data-stagger", "");
-      card.style.setProperty("--i", String(index));
-      card.setAttribute("aria-label", `Play keepsake video: ${item.title}`);
-      card.innerHTML = `
-        <div class="gallery-art gallery-video-wrap">
-          <video class="gallery-video" src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline preload="metadata"></video>
-          <button type="button" class="video-sound-btn" aria-pressed="false" aria-label="Turn sound on">
-            <span class="video-sound-label">Tap for Sound</span>
-          </button>
-        </div>
-        <div class="gallery-meta">
-          <strong>${escapeHtml(item.title)}</strong>
-          <span>${escapeHtml(item.caption)}</span>
-        </div>
-      `;
       const vid = card.querySelector("video");
-      const soundBtn = card.querySelector(".video-sound-btn");
-      soundBtn.addEventListener("click", (e) => {
+      const soundBtn = card.querySelector(".pwd-sound-btn");
+      soundBtn?.addEventListener("click", (e) => {
         e.stopPropagation();
         vid.muted = !vid.muted;
         if (!vid.muted) vid.play().catch(() => {});
         soundBtn.setAttribute("aria-pressed", String(!vid.muted));
         soundBtn.setAttribute("aria-label", vid.muted ? "Turn sound on" : "Mute sound");
-        soundBtn.querySelector(".video-sound-label").textContent = vid.muted ? "Tap for Sound" : "Sound On";
+        const lbl = soundBtn.querySelector(".video-sound-label");
+        if (lbl) lbl.textContent = vid.muted ? "Tap for Sound" : "Sound On";
       });
-      card.addEventListener("click", () => openLightbox(index));
-      card.addEventListener("keydown", (e) => {
-        if (e.target !== card) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openLightbox(index);
-        }
+    } else {
+      const img = card.querySelector("img");
+      img?.addEventListener("error", () => {
+        const win = card.querySelector(".pwd-photo-window");
+        if (win) win.innerHTML = getMotifSvg(item.motif, item.accent);
       });
-      if ("IntersectionObserver" in window && !prefersReducedMotion()) {
-        new IntersectionObserver((entries) => {
-          entries.forEach((en) => {
-            const lb = document.getElementById("lightbox");
-            if (en.isIntersecting && (!lb || lb.hidden)) {
-              vid.play().catch(() => {});
-            } else {
-              vid.pause();
-            }
-          });
-        }, { threshold: 0.25 }).observe(card);
-      }
-      grid.appendChild(card);
-      return;
     }
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gallery-item reveal";
-    btn.setAttribute("data-stagger", "");
-    btn.style.setProperty("--i", String(index));
-    btn.setAttribute("aria-label", `View keepsake: ${item.title}`);
-    const hasPhoto = Boolean(item.image && item.image.trim());
-    const objPos = escapeHtml(item.objectPosition || "center 25%");
-    const artHtml = hasPhoto
-      ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="object-position:${objPos}" />`
-      : getMotifSvg(item.motif, item.accent);
-    btn.innerHTML = `
-      <div class="gallery-art${hasPhoto ? " has-photo" : ""}" style="background:${item.bg}">
-        ${artHtml}
-      </div>
-      <div class="gallery-meta">
-        <strong>${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(item.caption)}</span>
-      </div>
-    `;
-    if (hasPhoto) {
-      const img = btn.querySelector("img");
-      img?.addEventListener("error", () => {
-        const art = btn.querySelector(".gallery-art");
-        if (art) {
-          art.classList.remove("has-photo");
-          art.innerHTML = getMotifSvg(item.motif, item.accent);
-        }
-      });
-    }
-    btn.addEventListener("click", () => openLightbox(index));
-    grid.appendChild(btn);
+    viewport.appendChild(card);
+    cards.push({ el: card, index, isVideo, video: card.querySelector("video") });
   });
+
+  // Polaroid Wind Deal state
+  let targetIndex = Math.min(4, total - 1);
+  let frontIndex = targetIndex;
+  let pointerX = 0;
+  let pointerY = 0;
+  let targetPX = 0;
+  let targetPY = 0;
+  let isStageVisible = false;
+  let dealStartTime = null;
+  let hasDealt = false;
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartTarget = 0;
+  let dragMoved = false;
+
+  const easeOutQuint = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 4);
+
+  const signedOffset = (idx, center) => {
+    let d = (idx - center) % total;
+    if (d > total / 2) d -= total;
+    if (d < -total / 2) d += total;
+    return d;
+  };
+
+  const triggerDeal = () => {
+    hasDealt = true;
+    if (prefersReducedMotion()) {
+      dealStartTime = null;
+      return;
+    }
+    dealStartTime = performance.now();
+  };
+
+  const stepDeck = (delta) => {
+    targetIndex = Math.round(targetIndex) + delta;
+  };
+
+  cards.forEach((c) => {
+    c.el.addEventListener("click", () => {
+      if (dragMoved) return;
+      const d = signedOffset(c.index, frontIndex);
+      if (Math.abs(d) < 0.45) {
+        openLightbox(c.index);
+      } else {
+        targetIndex += d;
+      }
+    });
+    c.el.addEventListener("keydown", (e) => {
+      if (e.target !== c.el) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openLightbox(c.index);
+      }
+    });
+  });
+
+  prevDeckBtn?.addEventListener("click", () => stepDeck(-1));
+  nextDeckBtn?.addEventListener("click", () => stepDeck(1));
+  replayBtn?.addEventListener("click", triggerDeal);
+
+  stage.addEventListener("keydown", (e) => {
+    const lb = document.getElementById("lightbox");
+    if (lb && !lb.hidden) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepDeck(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepDeck(1);
+    }
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    targetPX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    targetPY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    if (!isDragging) return;
+    const dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 6) dragMoved = true;
+    const spacing = rect.width < 680 ? 175 : 225;
+    targetIndex = dragStartTarget - dx / spacing;
+  });
+
+  stage.addEventListener("pointerleave", () => {
+    targetPX = 0;
+    targetPY = 0;
+  });
+
+  viewport.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    isDragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartTarget = targetIndex;
+    stage.classList.add("is-dragging");
+  });
+
+  const endDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    stage.classList.remove("is-dragging");
+    targetIndex = Math.round(targetIndex);
+    window.setTimeout(() => {
+      dragMoved = false;
+    }, 60);
+  };
+
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          isStageVisible = en.isIntersecting;
+          if (isStageVisible && !hasDealt) {
+            triggerDeal();
+          }
+          if (!isStageVisible) {
+            cards.forEach((c) => c.video?.pause());
+          }
+        });
+      },
+      { threshold: 0.2 }
+    ).observe(stage);
+  } else {
+    isStageVisible = true;
+    triggerDeal();
+  }
+
+  const tick = (now) => {
+    if (!isDragging) {
+      frontIndex += (targetIndex - frontIndex) * 0.12;
+      if (Math.abs(targetIndex - frontIndex) < 0.001) frontIndex = targetIndex;
+    } else {
+      frontIndex += (targetIndex - frontIndex) * 0.35;
+    }
+
+    pointerX += (targetPX - pointerX) * 0.08;
+    pointerY += (targetPY - pointerY) * 0.08;
+
+    const width = stage.clientWidth || 1000;
+    const isMobile = width < 680;
+    const spacing = isMobile ? Math.min(182, width * 0.48) : Math.min(226, width * 0.22);
+    const lb = document.getElementById("lightbox");
+    const lbOpen = Boolean(lb && !lb.hidden);
+
+    cards.forEach((c, i) => {
+      const d = signedOffset(c.index, frontIndex);
+      const absD = Math.abs(d);
+      const maxVisible = isMobile ? 1.85 : 2.75;
+
+      let x = d * spacing;
+      let y = d * d * (isMobile ? 20 : 24);
+      let z = -absD * 58;
+      let rotZ = d * (isMobile ? 7.5 : 6.2);
+      let rotY = -d * 9 + (absD < 1.5 ? pointerX * 5.5 : 0);
+      let rotX = absD < 1.5 ? -pointerY * 4 : 0;
+      let scale = Math.max(0.8, 1 - absD * 0.065);
+      let opacity = absD > maxVisible ? 0 : Math.min(1, (maxVisible - absD) * 1.6);
+
+      if (dealStartTime !== null) {
+        const elapsed = now - dealStartTime - i * 70;
+        if (elapsed < 0) {
+          opacity = 0;
+        } else {
+          const p = Math.min(1, elapsed / 920);
+          const e = easeOutQuint(p);
+          const inv = 1 - e;
+          x += -520 * inv;
+          y += -240 * inv + Math.sin(p * Math.PI) * -35;
+          z += -220 * inv;
+          rotY += 170 * inv;
+          rotZ += -30 * inv;
+          scale *= 0.85 + 0.15 * e;
+          opacity *= Math.min(1, p * 2.8);
+        }
+      }
+
+      c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      c.el.style.opacity = opacity.toFixed(3);
+      c.el.style.zIndex = String(30 - Math.round(absD * 5));
+      c.el.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
+      c.el.classList.toggle("is-front", absD < 0.45);
+
+      if (c.video) {
+        if (isStageVisible && !lbOpen && absD < 0.9 && !prefersReducedMotion()) {
+          if (c.video.paused) c.video.play().catch(() => {});
+        } else if (!c.video.paused) {
+          c.video.pause();
+        }
+      }
+    });
+
+    if (dealStartTime !== null && now - dealStartTime > total * 70 + 1000) {
+      dealStartTime = null;
+    }
+
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
 
   const lightbox = document.getElementById("lightbox");
   const backdrop = document.getElementById("lightbox-backdrop");

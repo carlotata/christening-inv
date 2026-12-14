@@ -1719,96 +1719,244 @@ body.js-anim.blessing-instant .hero-actions {
 }
 
 /* ==========================================================================
-   Gallery & Lightbox
+   Gallery — Polaroid Wind Deal & Lightbox
    ========================================================================== */
 .gallery-section {
   z-index: 2;
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+.pwd-stage {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: radial-gradient(ellipse at 50% 42%, #1E1C19 0%, #11100E 100%);
+  color: #F3F0E8;
+  overflow: hidden;
+  padding: clamp(1.1rem, 2.8vw, 1.75rem);
+  box-shadow: 0 22px 44px -16px rgba(45, 42, 38, 0.35);
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
 }
 
-@media (min-width: 760px) {
-  .gallery-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+.pwd-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.pwd-chrome-top,
+.pwd-chrome-bottom {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pwd-wordmark {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 500;
+  color: #F3F0E8;
+  letter-spacing: 0.01em;
+}
+
+.pwd-meta,
+.pwd-colophon {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 232, 0.6);
+}
+
+@media (max-width: 680px) {
+  .pwd-meta,
+  .pwd-colophon {
+    display: none;
   }
 }
 
-.gallery-item {
+.pwd-viewport {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  padding: 0;
-  background: var(--bg-ivory);
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), opacity 0.65s var(--ease-soft);
-}
-
-.gallery-art {
-  aspect-ratio: 4 / 3;
+  height: clamp(370px, 54vw, 490px);
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  perspective: 1200px;
+  transform-style: preserve-3d;
 }
 
-.gallery-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.35s var(--ease-out);
+.pwd-card {
+  position: absolute;
+  width: clamp(208px, 26vw, 262px);
+  aspect-ratio: 4 / 4.85;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  cursor: pointer;
 }
 
-.gallery-art.has-photo {
-  padding: 0;
-  aspect-ratio: 4 / 5;
-}
-
-.gallery-grid.is-bento .gallery-item-featured {
-  grid-column: 1 / -1;
-}
-
-.gallery-video-wrap {
+.pwd-card-inner {
   position: relative;
-  padding: 0;
-  aspect-ratio: 9 / 16;
-  max-height: 62svh;
   width: 100%;
-  background: #1E1C1A;
-  overflow: hidden;
+  height: 100%;
+  transform-style: preserve-3d;
 }
 
-.gallery-video {
+.pwd-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pwd-card-front {
+  background: #F3F0E8;
+  padding: 11px 11px 44px;
+  box-shadow:
+    0 18px 34px -8px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(45, 42, 38, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.pwd-card.is-front .pwd-card-front {
+  box-shadow:
+    0 28px 50px -10px rgba(0, 0, 0, 0.68),
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(197, 160, 89, 0.22);
+}
+
+.pwd-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #25221E 0%, #161513 100%);
+  border: 1px solid rgba(243, 240, 232, 0.1);
+  box-shadow: 0 18px 34px -8px rgba(0, 0, 0, 0.55);
+}
+
+.pwd-photo-window {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background: #1B1917;
+  box-shadow: inset 0 0 0 1px rgba(45, 42, 38, 0.14);
+}
+
+.pwd-media {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: contrast(1.03) saturate(0.95) sepia(0.06);
 }
 
-@media (min-width: 760px) {
-  .gallery-grid.is-bento {
-    grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr));
-  }
+.pwd-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 62%, rgba(28, 22, 16, 0.22) 100%),
+    linear-gradient(125deg, rgba(255, 248, 232, 0.08) 0%, transparent 45%, rgba(255, 248, 232, 0.04) 100%);
+}
 
-  .gallery-grid.is-bento .gallery-item-featured {
-    grid-column: 1;
-    grid-row: span 2;
-  }
+.pwd-chin {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  .gallery-grid.is-bento .gallery-item-featured .gallery-video-wrap {
-    aspect-ratio: auto;
-    flex: 1 1 auto;
-    max-height: none;
-    min-height: 0;
-  }
+.pwd-caption {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: #3D3831;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pwd-sound-btn {
+  right: 0.5rem;
+  bottom: 0.5rem;
+  min-height: 30px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.72rem;
+  z-index: 3;
+}
+
+/* Warm Amber Film-Burn Edge Light Leaks */
+.pwd-burn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(46px, 9vw, 110px);
+  pointer-events: none;
+  z-index: 35;
+  mix-blend-mode: screen;
+  opacity: 0.58;
+}
+
+.pwd-burn-left {
+  left: 0;
+  background: radial-gradient(
+    ellipse 90% 42% at 0% 52%,
+    rgba(236, 134, 62, 0.72) 0%,
+    rgba(214, 112, 52, 0.28) 46%,
+    transparent 78%
+  );
+}
+
+.pwd-burn-right {
+  right: 0;
+  background: radial-gradient(
+    ellipse 90% 42% at 100% 52%,
+    rgba(236, 134, 62, 0.72) 0%,
+    rgba(214, 112, 52, 0.28) 46%,
+    transparent 78%
+  );
+}
+
+.pwd-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.pwd-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-control);
+  border: 1px solid rgba(243, 240, 232, 0.22);
+  background: rgba(243, 240, 232, 0.08);
+  color: #F3F0E8;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.pwd-ctrl-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pwd-ctrl-btn:hover {
+  background: rgba(243, 240, 232, 0.18);
+  border-color: rgba(243, 240, 232, 0.45);
 }
 
 .video-sound-btn {
