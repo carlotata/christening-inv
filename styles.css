@@ -1729,11 +1729,15 @@ body.js-anim.blessing-instant .hero-actions {
 .pwd-stage {
   position: relative;
   width: 100%;
+  min-height: clamp(560px, 78svh, 760px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   border-radius: 0;
   background: radial-gradient(ellipse at 50% 42%, #1E1C19 0%, #11100E 100%);
   color: #F3F0E8;
   overflow: hidden;
-  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 2.75rem);
+  padding: clamp(1.75rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.75rem);
   user-select: none;
   touch-action: pan-y;
   cursor: grab;
@@ -1793,7 +1797,8 @@ body.js-anim.blessing-instant .hero-actions {
 
 .pwd-viewport {
   position: relative;
-  height: clamp(370px, 54vw, 490px);
+  flex: 1 1 auto;
+  height: clamp(410px, 58svh, 540px);
   display: grid;
   place-items: center;
   perspective: 1200px;

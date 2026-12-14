@@ -978,8 +978,21 @@ function renderGallery() {
       c.el.classList.toggle("is-front", absD < 0.45);
 
       if (c.video) {
-        if (isStageVisible && !lbOpen && absD < 0.9 && !prefersReducedMotion()) {
-          if (c.video.paused) c.video.play().catch(() => {});
+        const shouldPlay = isStageVisible && !lbOpen && absD < 0.75 && !prefersReducedMotion();
+        if (shouldPlay) {
+          if (c.video.paused) {
+            c.video.muted = false;
+            c.video.play().catch(() => {
+              c.video.muted = true;
+              c.video.play().catch(() => {});
+            });
+          }
+          const soundBtn = c.el.querySelector(".pwd-sound-btn");
+          if (soundBtn) {
+            soundBtn.setAttribute("aria-pressed", String(!c.video.muted));
+            const lbl = soundBtn.querySelector(".video-sound-label");
+            if (lbl) lbl.textContent = c.video.muted ? "Tap for Sound" : "Sound On";
+          }
         } else if (!c.video.paused) {
           c.video.pause();
         }
