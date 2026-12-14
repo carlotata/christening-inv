@@ -692,7 +692,13 @@ function renderGallery() {
   const replayBtn = document.getElementById("pwd-replay-btn");
   if (!viewport || !stage) return;
 
-  const items = Array.isArray(CONFIG.gallery) ? CONFIG.gallery : [];
+  const rawItems = Array.isArray(CONFIG.gallery) ? [...CONFIG.gallery] : [];
+  for (let i = rawItems.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rawItems[i], rawItems[j]] = [rawItems[j], rawItems[i]];
+  }
+  CONFIG.gallery = rawItems;
+  const items = rawItems;
   const total = items.length;
   if (!total) return;
 

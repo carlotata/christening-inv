@@ -1753,13 +1753,26 @@ body.js-anim.blessing-instant .hero-actions {
   gap: 0.75rem;
 }
 
+.pwd-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
 .pwd-wordmark {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-size: clamp(1.55rem, 3.4vw, 2.2rem);
   font-weight: 500;
   color: #F3F0E8;
   letter-spacing: 0.01em;
+  margin: 0;
+}
+
+.pwd-subtitle {
+  font-size: 0.86rem;
+  color: rgba(243, 240, 232, 0.72);
+  margin: 0;
 }
 
 .pwd-meta,
