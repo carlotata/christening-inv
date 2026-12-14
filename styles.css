@@ -640,13 +640,33 @@ p {
 }
 
 .envelope.is-opening .envelope-band-left {
-  transform: translate3d(-44px, 6px, 0) rotate(-7deg);
-  opacity: 0;
+  animation: bandSnapLeft 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .envelope.is-opening .envelope-band-right {
-  transform: translate3d(44px, 6px, 0) rotate(7deg);
-  opacity: 0;
+  animation: bandSnapRight 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bandSnapLeft {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-44px, 6px, 0) rotate(-7deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bandSnapRight {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(44px, 6px, 0) rotate(7deg);
+    opacity: 0;
+  }
 }
 
 /* Wax Seal Crack Halves & Shards (spawned on tap) */
@@ -899,16 +919,30 @@ p {
 }
 
 .envelope.is-opening .envelope-flap {
-  animation: none;
-  transform: rotateX(180deg);
   z-index: 1;
-  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: envelopeFlapOpen 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes envelopeFlapOpen {
+  0% {
+    transform: rotateX(10deg);
+  }
+  100% {
+    transform: rotateX(180deg);
+  }
 }
 
 .envelope.is-opening .envelope-card {
-  animation: none;
-  transform: translateY(-112px) scale(1.03);
-  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.12s;
+  animation: envelopeCardOpen 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
+}
+
+@keyframes envelopeCardOpen {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, -112px, 0) scale(1.03);
+  }
 }
 
 .wax-seal-ring {

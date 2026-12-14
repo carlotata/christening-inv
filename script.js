@@ -324,12 +324,12 @@ function initEnvelopeIntro() {
     trigger.classList.add("is-opening");
     window.setTimeout(() => {
       document.body.classList.add("blessing-start");
-    }, 460);
+    }, 680);
     window.setTimeout(() => {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
       scrollToTop();
-    }, 540);
+    }, 820);
   };
 
   trigger.addEventListener("click", openInvitation);
