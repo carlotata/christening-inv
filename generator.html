@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/styles/index.css" />
-  <link rel="stylesheet" href="styles.css?v=20261214a" />
+  <link rel="stylesheet" href="styles.css?v=20261214k" />
   <style>
     .dash-page {
       min-height: 100svh;
@@ -27,8 +27,6 @@
     .dash-card {
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      outline: 1px solid rgba(197, 160, 89, 0.22);
-      outline-offset: -8px;
       border-radius: var(--radius-card);
       padding: clamp(1.75rem, 4vw, 2.5rem);
       box-shadow: var(--shadow-soft);
@@ -36,7 +34,7 @@
 
     .pin-gate {
       max-width: 420px;
-      margin: 10vh auto 0;
+      margin: 10svh auto 0;
       text-align: center;
     }
 
@@ -70,10 +68,17 @@
       place-items: center;
       cursor: pointer;
       border-radius: var(--radius-control);
+      transition: color 160ms ease, transform 160ms var(--ease-out);
     }
 
-    .pin-eye-btn:hover {
-      color: var(--text-primary);
+    @media (hover: hover) and (pointer: fine) {
+      .pin-eye-btn:hover {
+        color: var(--text-primary);
+      }
+    }
+
+    .pin-eye-btn:active {
+      transform: scale(0.97);
     }
 
     .pin-eye-btn svg {
@@ -135,6 +140,10 @@
       line-height: 1.1;
     }
 
+    #stat-yes { color: var(--sage-deep); }
+    #stat-no { color: #9C3A3A; }
+    #stat-pending { color: var(--gold-deep); }
+
     .stat-label {
       font-size: 0.76rem;
       text-transform: uppercase;
@@ -193,13 +202,30 @@
       padding: 1.35rem 1.25rem;
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      outline: 1px solid rgba(197, 160, 89, 0.25);
-      outline-offset: -7px;
       border-radius: var(--radius-card);
       box-shadow: 0 24px 48px rgba(45, 42, 38, 0.22);
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
+      animation: dashDialogIn 180ms var(--ease-out) both;
+    }
+
+    @keyframes dashDialogIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gen-output-dialog,
+      .confirm-dialog {
+        animation: none;
+      }
     }
 
     .gen-output-dialog > * {
@@ -305,15 +331,17 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       outline: none;
-      transition: color 0.2s ease, transform 0.2s ease;
+      transition: color 160ms ease, transform 160ms var(--ease-out);
     }
 
-    .icon-refresh-btn:hover {
-      color: var(--text-primary);
+    @media (hover: hover) and (pointer: fine) {
+      .icon-refresh-btn:hover {
+        color: var(--text-primary);
+      }
     }
 
     .icon-refresh-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.97);
     }
 
     .icon-refresh-btn svg {
@@ -784,10 +812,17 @@
       font-size: 0.88rem;
       color: var(--text-primary);
       cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms var(--ease-out);
     }
 
-    .filter-option:hover {
-      background: var(--bg-cream);
+    @media (hover: hover) and (pointer: fine) {
+      .filter-option:hover {
+        background: var(--bg-cream);
+      }
+    }
+
+    .filter-option:active {
+      transform: scale(0.98);
     }
 
     .filter-option.is-active {
@@ -841,12 +876,11 @@
       width: min(400px, 92vw);
       background: var(--bg-ivory);
       border: 1px solid var(--border-subtle);
-      outline: 1px solid rgba(197, 160, 89, 0.25);
-      outline-offset: -7px;
       border-radius: var(--radius-card);
       padding: 1.75rem 1.5rem 1.5rem;
       text-align: center;
       box-shadow: 0 24px 48px rgba(45, 42, 38, 0.22);
+      animation: dashDialogIn 180ms var(--ease-out) both;
     }
 
     .confirm-dialog h3 {
@@ -875,8 +909,10 @@
       color: #FFFFFF;
     }
 
-    .btn-danger:hover {
-      background-color: #822E2E;
+    @media (hover: hover) and (pointer: fine) {
+      .btn-danger:hover {
+        background-color: #822E2E;
+      }
     }
 
     /* Custom Pastel Vanilla Calendar Pro Theme */
@@ -933,59 +969,6 @@
     @keyframes skeletonPulse {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
-    }
-
-    /* Printable QR Cards Sheet */
-    @media print {
-      body {
-        background: #FFFFFF !important;
-      }
-
-      .dash-page {
-        display: none !important;
-      }
-
-      .print-qr-sheet {
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-        padding: 12px;
-      }
-
-      .print-qr-card {
-        border: 1px solid #C5A059;
-        border-radius: var(--radius-card);
-        padding: 14px;
-        text-align: center;
-        break-inside: avoid;
-      }
-
-      .print-qr-card img {
-        width: 140px;
-        height: 140px;
-        display: block;
-        margin: 8px auto;
-      }
-
-      .print-qr-baby {
-        font-size: 11px;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: #8C6B2D;
-      }
-
-      .print-qr-guest {
-        font-family: Georgia, serif;
-        font-size: 16px;
-        font-weight: 600;
-        color: #2D2A26;
-        margin-top: 4px;
-      }
-
-      .print-qr-note {
-        font-size: 11px;
-        color: #5E5951;
-      }
     }
   </style>
 </head>
