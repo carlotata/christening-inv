@@ -612,12 +612,117 @@ p {
   border-top: 1px solid rgba(140, 107, 45, 0.15);
 }
 
+/* Translucent Vellum Belly-Band Wrapper (snaps open on tap) */
+.envelope-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 95px;
+  height: 26px;
+  z-index: 4;
+  display: flex;
+  pointer-events: none;
+}
+
+.envelope-band-left,
+.envelope-band-right {
+  flex: 1 1 50%;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 245, 0.78) 0%,
+    rgba(247, 239, 224, 0.88) 50%,
+    rgba(255, 252, 245, 0.78) 100%
+  );
+  border-top: 1px solid rgba(197, 160, 89, 0.45);
+  border-bottom: 1px solid rgba(197, 160, 89, 0.45);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+}
+
+.envelope.is-opening .envelope-band-left {
+  transform: translate3d(-44px, 6px, 0) rotate(-7deg);
+  opacity: 0;
+}
+
+.envelope.is-opening .envelope-band-right {
+  transform: translate3d(44px, 6px, 0) rotate(7deg);
+  opacity: 0;
+}
+
+/* Wax Seal Crack Halves & Shards (spawned on tap) */
+.wax-crack-half {
+  position: fixed;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #DFBE7B, #C5A059 60%, #9E7B36 100%);
+  box-shadow: 0 6px 14px rgba(102, 74, 24, 0.28);
+  pointer-events: none;
+  z-index: 1010;
+  will-change: transform, opacity;
+}
+
+.wax-crack-half.is-left {
+  clip-path: polygon(0 0, 54% 0, 44% 38%, 56% 68%, 46% 100%, 0 100%);
+  animation: waxBreakLeft 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wax-crack-half.is-right {
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%, 56% 68%, 44% 38%);
+  animation: waxBreakRight 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes waxBreakLeft {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% - 34px), calc(-50% + 26px)) rotate(-28deg) scale(0.82);
+    opacity: 0;
+  }
+}
+
+@keyframes waxBreakRight {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + 34px), calc(-50% + 28px)) rotate(28deg) scale(0.82);
+    opacity: 0;
+  }
+}
+
+.wax-shard {
+  position: fixed;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #E8CA88, #B58D42);
+  pointer-events: none;
+  z-index: 1011;
+  will-change: transform, opacity;
+  animation: waxShardFly 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes waxShardFly {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0.25) rotate(var(--sr));
+    opacity: 0;
+  }
+}
+
 /* Top Flap */
 .envelope-flap {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 2px;
+  right: 2px;
   height: 132px;
   z-index: 4;
   background: #F9F3E9;
@@ -646,16 +751,16 @@ p {
 
 @keyframes envelopeFlapTrickle {
   0%, 50%, 100% {
-    transform: rotateX(10deg);
+    transform: rotateX(6deg);
   }
   12% {
-    transform: rotateX(48deg);
+    transform: rotateX(28deg);
   }
   22% {
-    transform: rotateX(24deg);
+    transform: rotateX(14deg);
   }
   32% {
-    transform: rotateX(42deg);
+    transform: rotateX(24deg);
   }
 }
 
@@ -783,8 +888,8 @@ p {
 
 .envelope.is-opening .wax-seal {
   animation: none;
-  transform: translate(-50%, -50%) scale(0.82);
   opacity: 0;
+  transition: opacity 0.06s linear;
 }
 
 .envelope.is-opening .wax-seal::after,

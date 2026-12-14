@@ -242,6 +242,46 @@ function spawnWaterRipples(overlay, sealEl) {
   }
 }
 
+function spawnWaxCrack(overlay, sealEl) {
+  if (!overlay || !sealEl || prefersReducedMotion()) return;
+  const rect = sealEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  ["is-left", "is-right"].forEach((side) => {
+    const half = document.createElement("div");
+    half.className = `wax-crack-half ${side}`;
+    half.style.left = `${cx}px`;
+    half.style.top = `${cy}px`;
+    const cleanup = () => half.remove();
+    half.addEventListener("animationend", cleanup, { once: true });
+    window.setTimeout(cleanup, 700);
+    overlay.appendChild(half);
+  });
+
+  const shards = [
+    { sx: -36, sy: -26, sr: "-55deg" },
+    { sx: 38, sy: -22, sr: "65deg" },
+    { sx: -48, sy: 10, sr: "-85deg" },
+    { sx: 46, sy: 14, sr: "90deg" },
+    { sx: -22, sy: 38, sr: "-40deg" },
+    { sx: 24, sy: 40, sr: "48deg" },
+  ];
+  shards.forEach((s) => {
+    const shard = document.createElement("span");
+    shard.className = "wax-shard";
+    shard.style.left = `${cx}px`;
+    shard.style.top = `${cy}px`;
+    shard.style.setProperty("--sx", `${s.sx}px`);
+    shard.style.setProperty("--sy", `${s.sy}px`);
+    shard.style.setProperty("--sr", s.sr);
+    const cleanup = () => shard.remove();
+    shard.addEventListener("animationend", cleanup, { once: true });
+    window.setTimeout(cleanup, 650);
+    overlay.appendChild(shard);
+  });
+}
+
 function initEnvelopeIntro() {
   const overlay = document.getElementById("envelope-overlay");
   const trigger = document.getElementById("envelope-trigger");
@@ -279,6 +319,7 @@ function initEnvelopeIntro() {
       return;
     }
 
+    spawnWaxCrack(overlay, seal);
     spawnWaterRipples(overlay, seal);
     trigger.classList.add("is-opening");
     window.setTimeout(() => {
@@ -613,8 +654,8 @@ function setupGodparentColumn({ items, listId, countId, pagerId, label }) {
 
     listEl.innerHTML = slice
       .map((name, i) => {
-        const cls = hasPagedOnce ? "gp-item-enter" : "reveal";
-        return `<li class="${cls}" data-stagger style="--i:${i}">${escapeHtml(name)}</li>`;
+        const cls = hasPagedOnce ? ' class="gp-item-enter"' : "";
+        return `<li${cls} style="--i:${i}">${escapeHtml(name)}</li>`;
       })
       .join("");
 
@@ -893,24 +934,38 @@ function renderGallery() {
   window.addEventListener("pointerup", endDrag);
   window.addEventListener("pointercancel", endDrag);
 
+  let rafId = null;
+  const startLoop = () => {
+    if (rafId !== null) return;
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+  };
+  const stopLoop = () => {
+    if (rafId === null) return;
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  };
+
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(
       (entries) => {
         entries.forEach((en) => {
           isStageVisible = en.isIntersecting;
-          if (isStageVisible && !hasDealt) {
-            triggerDeal();
-          }
-          if (!isStageVisible) {
+          if (isStageVisible) {
+            if (!hasDealt) triggerDeal();
+            startLoop();
+          } else {
+            stopLoop();
             cards.forEach((c) => c.video?.pause());
           }
         });
       },
-      { threshold: 0.2 }
+      { threshold: 0.05, rootMargin: "160px 0px" }
     ).observe(stage);
   } else {
     isStageVisible = true;
     triggerDeal();
+    startLoop();
   }
 
   const tick = (now) => {
@@ -998,10 +1053,14 @@ function renderGallery() {
       }
     });
 
-    requestAnimationFrame(tick);
+    if (isStageVisible) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
   };
 
-  requestAnimationFrame(tick);
+  startLoop();
 
   const lightbox = document.getElementById("lightbox");
   const backdrop = document.getElementById("lightbox-backdrop");
@@ -1968,6 +2027,8 @@ function initSmoothScrollAndGSAP() {
 
   gsap.registerPlugin(ScrollTrigger);
 
+  const isTouchOrMobile = window.matchMedia("(max-width: 859px), (pointer: coarse)").matches;
+
   // 1. Top reading-progress hairline
   const progressBar = document.getElementById("scroll-progress");
   if (progressBar) {
@@ -1983,11 +2044,11 @@ function initSmoothScrollAndGSAP() {
     });
   }
 
-  // 2. Layered hero scroll parallax
+  // 2. Layered hero scroll parallax (desktop only — keeps mobile native scroll 60fps)
   const heroCrest = document.querySelector(".botanical-crest");
   const heroContent = document.querySelector(".hero-content");
   const heroSection = document.getElementById("hero");
-  if (heroSection && heroCrest) {
+  if (!isTouchOrMobile && heroSection && heroCrest) {
     gsap.to(heroCrest, {
       y: -34,
       ease: "none",
@@ -1999,7 +2060,7 @@ function initSmoothScrollAndGSAP() {
       },
     });
   }
-  if (heroSection && heroContent) {
+  if (!isTouchOrMobile && heroSection && heroContent) {
     gsap.to(heroContent, {
       y: -18,
       ease: "none",
@@ -2012,24 +2073,24 @@ function initSmoothScrollAndGSAP() {
     });
   }
 
-  // 3. Parents' Note stationery unfurl
+  // 3. Parents' Note stationery arrival (GPU-composited transform + opacity only)
   const welcomeCard = document.querySelector(".welcome-card");
   if (welcomeCard) {
     gsap.fromTo(
       welcomeCard,
-      { y: 22, opacity: 0.01, clipPath: "inset(0 0 8% 0 round 8px)" },
+      { y: 18, opacity: 0.01 },
       {
         y: 0,
         opacity: 1,
-        clipPath: "inset(0 0 0% 0 round 8px)",
-        duration: 0.75,
+        duration: 0.65,
         ease: "power3.out",
-        clearProps: "transform,opacity,clipPath",
+        clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: welcomeCard,
-          start: "top 86%",
+          start: "top 88%",
           once: true,
         },
+        onStart: () => welcomeCard.classList.add("is-visible"),
       }
     );
   }
