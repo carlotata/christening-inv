@@ -1727,12 +1727,12 @@ body.js-anim.blessing-instant .hero-actions {
 
 .pwd-stage {
   position: relative;
-  border-radius: var(--radius-card);
+  width: 100%;
+  border-radius: 0;
   background: radial-gradient(ellipse at 50% 42%, #1E1C19 0%, #11100E 100%);
   color: #F3F0E8;
   overflow: hidden;
-  padding: clamp(1.1rem, 2.8vw, 1.75rem);
-  box-shadow: 0 22px 44px -16px rgba(45, 42, 38, 0.35);
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 2.75rem);
   user-select: none;
   touch-action: pan-y;
   cursor: grab;
