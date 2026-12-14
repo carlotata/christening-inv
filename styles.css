@@ -294,8 +294,27 @@ p {
 }
 
 .btn:disabled {
-  opacity: 0.78;
-  cursor: wait;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hero-actions .btn-primary::after {
+  animation: heroCtaSheen 3.8s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+}
+
+@keyframes heroCtaSheen {
+  0%, 72%, 100% {
+    transform: translateX(-125%);
+  }
+  88% {
+    transform: translateX(125%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-actions .btn-primary::after {
+    animation: none;
+  }
 }
 
 .btn-spinner {

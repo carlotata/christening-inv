@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vanilla-calendar-pro@3.0.5/styles/index.css" />
-  <link rel="stylesheet" href="styles.css?v=20261214k" />
+  <link rel="stylesheet" href="styles.css?v=20261214n" />
   <style>
     .dash-page {
       min-height: 100svh;
@@ -1047,8 +1047,8 @@
       <form id="gen-form" class="gen-form" novalidate>
         <div class="form-row">
           <div class="form-field">
-            <label for="gen-guest-name">Guest Full Name (First &amp; Last Name)</label>
-            <input type="text" id="gen-guest-name" placeholder="e.g., Clara Mendoza" maxlength="80" required />
+            <label for="gen-guest-name">Guest or Family Name</label>
+            <input type="text" id="gen-guest-name" placeholder="e.g., Clara Mendoza or Mendoza Family" maxlength="80" required />
             <span class="field-error" id="gen-name-error" aria-live="polite"></span>
           </div>
           <div class="form-field">
@@ -1744,7 +1744,9 @@
       guestListEl.querySelectorAll(".row-copy-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const baby = CFG.babyFullName || "Avira Venize Sayon";
-          const msg = `Hi ${btn.dataset.name}!\n\nYou're warmly invited to the Christening of ${baby}.\n\nHere is your personal invitation link:\n${btn.dataset.url}`;
+          const dateLine = CFG.eventDateDisplay || "Sunday, December 20, 2026 · 8:00 AM";
+          const venueLine = CFG.heroVenueSummary || "Our Lady of Consolation Parish · Bato, Samboan";
+          const msg = `Hi ${btn.dataset.name}!\n\nYou're warmly invited to the Christening of ${baby}.\n📅 ${dateLine}\n⛪ ${venueLine}\n\nOpen your personal invitation to view the details & confirm attendance:\n${btn.dataset.url}`;
           try {
             await navigator.clipboard.writeText(msg);
             btn.textContent = "Copied!";
