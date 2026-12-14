@@ -629,15 +629,13 @@ function setupGodparentColumn({ items, listId, countId, pagerId, label }) {
     pagerEl.innerHTML = `
       <button type="button" class="gp-page-btn" data-dir="-1" ${currentPage <= 1 ? "disabled" : ""} aria-label="Previous ${escapeHtml(label)} page">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M9.75 3.75L5.5 8L9.75 12.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.75 3.75L5.5 8L9.75 12.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>Prev</span>
       </button>
-      <span class="gp-page-status" aria-live="polite">Page ${currentPage} of ${totalPages}</span>
+      <span class="gp-page-status" aria-live="polite">${currentPage} / ${totalPages}</span>
       <button type="button" class="gp-page-btn" data-dir="1" ${currentPage >= totalPages ? "disabled" : ""} aria-label="Next ${escapeHtml(label)} page">
-        <span>Next</span>
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M6.25 3.75L10.5 8L6.25 12.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M6.25 3.75L10.5 8L6.25 12.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
     `;
@@ -707,15 +705,36 @@ function renderGallery() {
   const replayBtn = document.getElementById("pwd-replay-btn");
   if (!viewport || !stage) return;
 
+  const cryptoRand = () => {
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return buf[0] / 4294967296;
+    }
+    return Math.random();
+  };
+
   const rawItems = Array.isArray(CONFIG.gallery) ? [...CONFIG.gallery] : [];
   for (let i = rawItems.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(cryptoRand() * (i + 1));
     [rawItems[i], rawItems[j]] = [rawItems[j], rawItems[i]];
   }
+  const total = rawItems.length;
+  if (!total) return;
+
+  let startIndex = Math.floor(cryptoRand() * total);
+  try {
+    const lastLead = sessionStorage.getItem("pwd_last_lead_title");
+    if (lastLead && total > 1 && rawItems[startIndex]?.title === lastLead) {
+      startIndex = (startIndex + 1 + Math.floor(cryptoRand() * (total - 1))) % total;
+    }
+    sessionStorage.setItem("pwd_last_lead_title", rawItems[startIndex]?.title || "");
+  } catch {
+    // Ignore storage errors in private mode
+  }
+
   CONFIG.gallery = rawItems;
   const items = rawItems;
-  const total = items.length;
-  if (!total) return;
 
   viewport.innerHTML = "";
   const cards = [];
@@ -730,10 +749,7 @@ function renderGallery() {
 
     const objPos = escapeHtml(item.objectPosition || "center 25%");
     const mediaHtml = isVideo
-      ? `<video class="gallery-video pwd-media" src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline preload="metadata"></video>
-         <button type="button" class="video-sound-btn pwd-sound-btn" aria-pressed="false" aria-label="Turn sound on">
-           <span class="video-sound-label">Tap for Sound</span>
-         </button>`
+      ? `<video class="gallery-video pwd-media" src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline preload="metadata"></video>`
       : `<img class="pwd-media" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" style="object-position:${objPos}" />`;
 
     card.innerHTML = `
@@ -751,19 +767,7 @@ function renderGallery() {
       </div>
     `;
 
-    if (isVideo) {
-      const vid = card.querySelector("video");
-      const soundBtn = card.querySelector(".pwd-sound-btn");
-      soundBtn?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        vid.muted = !vid.muted;
-        if (!vid.muted) vid.play().catch(() => {});
-        soundBtn.setAttribute("aria-pressed", String(!vid.muted));
-        soundBtn.setAttribute("aria-label", vid.muted ? "Turn sound on" : "Mute sound");
-        const lbl = soundBtn.querySelector(".video-sound-label");
-        if (lbl) lbl.textContent = vid.muted ? "Tap for Sound" : "Sound On";
-      });
-    } else {
+    if (!isVideo) {
       const img = card.querySelector("img");
       img?.addEventListener("error", () => {
         const win = card.querySelector(".pwd-photo-window");
@@ -776,7 +780,7 @@ function renderGallery() {
   });
 
   // Polaroid Wind Deal state
-  let targetIndex = Math.min(4, total - 1);
+  let targetIndex = startIndex;
   let frontIndex = targetIndex;
   let pointerX = 0;
   let pointerY = 0;
@@ -919,13 +923,11 @@ function renderGallery() {
 
     const lb = document.getElementById("lightbox");
     const lbOpen = Boolean(lb && !lb.hidden);
-    const hasPlayingVideo = cards.some((c) => c.video && !c.video.paused && !c.video.muted);
     if (
       dealStartTime === null &&
       isStageVisible &&
       !lbOpen &&
       !isDragging &&
-      !hasPlayingVideo &&
       !prefersReducedMotion()
     ) {
       targetIndex += dt * 0.24;
@@ -985,26 +987,13 @@ function renderGallery() {
 
       if (c.video) {
         const inStageWindow = isStageVisible && !lbOpen && absD <= maxVisible && !prefersReducedMotion();
-        const isCenter = absD < 0.75;
         if (inStageWindow) {
+          c.video.muted = true;
           if (c.video.paused) {
-            c.video.muted = !isCenter;
-            c.video.play().catch(() => {
-              c.video.muted = true;
-              c.video.play().catch(() => {});
-            });
-          } else if (!isCenter && !c.video.muted) {
-            c.video.muted = true;
-          }
-          const soundBtn = c.el.querySelector(".pwd-sound-btn");
-          if (soundBtn) {
-            soundBtn.setAttribute("aria-pressed", String(!c.video.muted));
-            const lbl = soundBtn.querySelector(".video-sound-label");
-            if (lbl) lbl.textContent = c.video.muted ? "Tap for Sound" : "Sound On";
+            c.video.play().catch(() => {});
           }
         } else if (!c.video.paused) {
           c.video.pause();
-          c.video.muted = true;
         }
       }
     });
@@ -1115,7 +1104,7 @@ function updateLightboxContent() {
 
   if (isVideo) {
     mediaEl.style.background = "#1E1C1A";
-    mediaEl.innerHTML = `<video src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" controls playsinline autoplay></video>`;
+    mediaEl.innerHTML = `<video src="${escapeHtml(item.video)}" poster="${escapeHtml(item.poster || "")}" muted loop playsinline autoplay></video>`;
   } else {
     mediaEl.style.background = item.bg;
     if (item.image && item.image.trim()) {

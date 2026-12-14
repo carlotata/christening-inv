@@ -71,7 +71,6 @@ window.CONFIG = {
       "Yasil",
       "Jhun Ryan",
       "Joseph “Tatang” Aguilar",
-      "Shaina Serencio",
       "Kent Lirazan",
       "Lou Rafael Tano",
       "Carl “Pogi” Aviso",
@@ -88,6 +87,7 @@ window.CONFIG = {
       "Cherry Acabal",
       "Shayne Mae Estorco",
       "Wensly Desales",
+      "Shaina Serencio",
     ],
   },
 
@@ -118,7 +118,7 @@ window.CONFIG = {
     {
       type: "video",
       title: "Sweetest Giggles",
-      caption: "Tap for sound to hear Avira's happy coos",
+      caption: "Avira's happy coos and bright little smiles",
       video: "assets/avira-giggle.mp4",
       poster: "assets/avira-giggle-poster.jpg",
       image: "",
@@ -165,7 +165,7 @@ window.CONFIG = {
     {
       type: "video",
       title: "Happy Moments",
-      caption: "Tap for sound to watch Avira play",
+      caption: "Playful giggles and curious little hands",
       video: "assets/avira-happy-clip.mp4",
       poster: "assets/avira-happy-clip-poster.jpg",
       image: "",
