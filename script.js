@@ -248,6 +248,18 @@ function initEnvelopeIntro() {
   const seal = trigger?.querySelector(".wax-seal");
   if (!overlay || !trigger) return;
 
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+  const scrollToTop = () => {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  };
+  scrollToTop();
+
   document.body.classList.add("envelope-locked");
   let opened = false;
 
@@ -255,11 +267,13 @@ function initEnvelopeIntro() {
     if (opened) return;
     opened = true;
 
+    scrollToTop();
     tryPlayMusic();
 
     if (prefersReducedMotion()) {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
+      scrollToTop();
       document.body.classList.add("blessing-instant", "blessing-start");
       revealHeroCrestImmediately();
       return;
@@ -273,6 +287,7 @@ function initEnvelopeIntro() {
     window.setTimeout(() => {
       overlay.classList.add("is-hidden");
       document.body.classList.remove("envelope-locked");
+      scrollToTop();
     }, 540);
   };
 
@@ -775,15 +790,7 @@ function renderGallery() {
   let dragStartTarget = 0;
   let dragMoved = false;
   let pressedCardIndex = null;
-  let isHoveringStage = false;
   let lastFrameTime = performance.now();
-
-  stage.addEventListener("pointerenter", () => {
-    isHoveringStage = true;
-  });
-  stage.addEventListener("pointerleave", () => {
-    isHoveringStage = false;
-  });
 
   const easeOutQuint = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 4);
 
@@ -918,7 +925,6 @@ function renderGallery() {
       isStageVisible &&
       !lbOpen &&
       !isDragging &&
-      !isHoveringStage &&
       !hasPlayingVideo &&
       !prefersReducedMotion()
     ) {
